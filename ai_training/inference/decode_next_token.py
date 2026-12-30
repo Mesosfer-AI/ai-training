@@ -27,5 +27,5 @@ def decode_next_token(
     with fire.no_grad():
         ids_t = fire.tensor([token_ids], dtype="i32", device=device)
         logits_b1v, _ = model(ids_t, act_dtype=act_dtype, cache=cache, return_last_logits=True)
-        cache.cache_seqlens.add_(len(token_ids))
+        cache.cache_seqlens.copy_(fire.tensor([cur_len + len(token_ids)], dtype="i32", device=str(cache.cache_seqlens.device)))
         return logits_b1v.reshape(-1).to(dtype="f32")

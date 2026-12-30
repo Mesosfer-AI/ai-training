@@ -42,7 +42,8 @@ class FineGrainedMoE(fire.nn.Module):
     def _get_tri_prefix(self, device: str) -> fire.Tensor:
         if self._tri_prefix is None or self._tri_device != device:
             with fire.no_grad():
-                self._tri_prefix = fire.tril(fire.ones((self.num_routed, self.num_routed), dtype="f32", device=device))
+                r = fire.arange(0, self.num_routed, dtype="i32", device=device)
+                self._tri_prefix = (r.unsqueeze(1) >= r.unsqueeze(0)).to(dtype="f32")
                 self._tri_device = device
         return self._tri_prefix
 

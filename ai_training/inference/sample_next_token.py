@@ -24,11 +24,11 @@ def sample_next_token(
         raise ValueError(f"top_p must be in (0, 1], got {top_p!r}")
 
     logits = logits_f32.to(dtype="f32")
-    if bool(fire.isnan(logits).any().item()):
+    if float(fire.isnan(logits).to(dtype="f32").sum().item()) > 0.0:
         raise ValueError("logits contain NaN")
-    if bool(((logits > 0.0) & fire.isinf(logits)).any().item()):
+    if float(((logits > 0.0) & fire.isinf(logits)).to(dtype="f32").sum().item()) > 0.0:
         raise ValueError("logits contain +inf")
-    if not bool(fire.isfinite(logits).any().item()):
+    if float(fire.isfinite(logits).to(dtype="f32").sum().item()) == 0.0:
         raise ValueError("all logits are non-finite")
     if temperature <= 0.0:
         return int(logits.argmax(dim=-1).item())
