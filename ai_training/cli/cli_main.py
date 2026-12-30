@@ -1,0 +1,48 @@
+"""Parse unified 4-stage train and infer CLI arguments and dispatch handlers."""
+
+from __future__ import annotations
+
+import argparse
+
+from ai_training.cli.cmd_infer import cmd_infer
+from ai_training.cli.cmd_train import cmd_train
+
+SCALE_CHOICES = ("tiny", "1b", "3b", "7b", "14b", "1b-moe", "3b-moe", "8b-moe")
+
+
+def cli_main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m ai_training.cli",
+        description="Unified 4-stage Fire-AI LLM training and lightweight inference CLI.",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    train_p = subparsers.add_parser("train", help="Run Stage 1 pretrain, Stage 2 midtrain, or Stage 3 sft.")
+    train_p.add_argument("--stage", choices=("pretrain", "midtrain", "sft"), required=True)
+    train_p.add_argument("--scale", choices=SCALE_CHOICES, default="1b")
+    train_p.add_argument("--mix-config", type=str, required=True)
+    train_p.add_argument("--tokenizer", type=str, required=True)
+    train_p.add_argument("--output-dir", type=str, required=True)
+    train_p.add_argument("--max-tokens", type=int, default=None)
+    train_p.add_argument("--max-steps", type=int, default=None)
+    train_p.add_argument("--seq-len", type=int, default=None)
+    train_p.add_argument("--optimizer", choices=("muon-adamw", "adamw"), default="muon-adamw")
+    train_p.add_argument("--export-dtype", choices=("bf16", "f32"), default="bf16")
+    train_p.add_argument("--init-from", type=str, default=None)
+    train_p.add_argument("--resume", type=str, default=None)
+    train_p.add_argument("--grad-checkpointing", action=argparse.BooleanOptionalAction, default=None)
+
+    infer_p = subparsers.add_parser("infer", help="Run Stage 4 KV-cache decoding and offline tool-loop inference.")
+    infer_p.add_argument("--checkpoint", type=str, required=True)
+    infer_p.add_argument("--tokenizer", type=str, required=True)
+    infer_p.add_argument("--prompt", type=str, required=True)
+    infer_p.add_argument("--no-think", action="store_true")
+    infer_p.add_argument("--tools", action="store_true")
+    infer_p.add_argument("--max-new-tokens", type=int, default=128)
+
+    args = parser.parse_args(argv)
+    if args.command == "train":
+        return cmd_train(args)
+    if args.command == "infer":
+        return cmd_infer(args)
+    raise ValueError(f"Unsupported command: {args.command!r}")
