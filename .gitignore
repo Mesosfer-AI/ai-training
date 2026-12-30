@@ -1,0 +1,44 @@
+# Python build, cache, and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets/
+
+# Datasets, checkpoints, model weights, and caches
+/data/
+/datasets/
+/checkpoints/
+/runs/
+/outputs/
+/artifacts/
+*.safetensors
+*.parquet
+*.arrow
+*.jsonl
+*.bin
+*.pt
+*.pth
+*.gguf
+.fire_cache/
+
+# OS and editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
