@@ -1,0 +1,120 @@
+"""Run the Stage 4 multi-round KV-cache inference and zero-RCE offline tool loop."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from tokenizers import Tokenizer
+
+from ai_training.inference.allocate_kv_cache import allocate_kv_cache
+from ai_training.inference.format_chat_prompt import format_chat_prompt
+from ai_training.inference.generate_turn import generate_turn
+from ai_training.inference.parse_tool_calls import parse_tool_calls
+from ai_training.model.llm_model import FireLLM
+from ai_training.sandbox.dispatch_tool_call import dispatch_tool_call
+from ai_training.tokenizer.encode_plain_text import encode_plain_text
+from ai_training.types.special_tokens import SpecialTokenTable
+
+DEFAULT_TOOLS: list[dict[str, object]] = [
+    {"name": "calculator", "parameters": {"type": "object", "properties": {"expr": {"type": "string"}}, "required": ["expr"]}},
+    {"name": "lookup_fixture", "parameters": {"type": "object", "properties": {"domain": {"type": "string"}, "query": {"type": "string"}}, "required": ["domain", "query"]}},
+]
+
+
+def run_tool_loop(
+    model: FireLLM,
+    tokenizer: Tokenizer,
+    prompt: str,
+    act_dtype: str,
+    device: str,
+    max_seq_len: int = 512,
+    max_new_tokens: int = 128,
+    no_think: bool = False,
+    tools_enabled: bool = False,
+    temperature: float = 0.0,
+    max_tool_rounds: int = 8,
+    max_parallel_calls: int = 8,
+) -> dict[str, Any]:
+    if max_tool_rounds < 0 or max_parallel_calls < 1:
+        raise ValueError("max_tool_rounds must be >= 0 and max_parallel_calls >= 1")
+
+    tok_table = SpecialTokenTable()
+    cache = allocate_kv_cache(model.cfg, max_seq_len=max_seq_len, device=device, dtype=act_dtype, batch_size=1)
+    tools = DEFAULT_TOOLS if tools_enabled else None
+    prefill_ids = format_chat_prompt(prompt, tokenizer, no_think=no_think, tools=tools, tokens=tok_table)
+
+    def extract_think_and_tail(turn_tokens: list[int]) -> tuple[str, list[int]]:
+        if no_think:
+            return "", turn_tokens
+        if tok_table.think_end_id not in turn_tokens:
+            return "", []
+        end_idx = turn_tokens.index(tok_table.think_end_id)
+        think_ids = [t for t in turn_tokens[:end_idx] if t >= tok_table.content_min_id]
+        return tokenizer.decode(think_ids, skip_special_tokens=False), turn_tokens[end_idx + 1 :]
+
+    def build_signature(calls: list[dict[str, object]]) -> tuple[str, ...]:
+        parts: list[str] = []
+        for call in calls:
+            name = str(call.get("name", "unknown"))
+            args = call.get("arguments")
+            if isinstance(args, dict):
+                parts.append(f"{name}:{json.dumps(args, sort_keys=True, allow_nan=False)}")
+            else:
+                parts.append(f"{name}:ERROR:{call.get('error', '')}")
+        return tuple(parts)
+
+    def run_batch(calls: list[dict[str, object]], log: list[dict[str, Any]]) -> list[int]:
+        next_ids: list[int] = []
+        for call in calls:
+            env = dispatch_tool_call(call)
+            rec: dict[str, Any] = dict(env)
+            if "arguments" in call:
+                rec["arguments"] = call["arguments"]
+            log.append(rec)
+            payload = json.dumps(env, sort_keys=True, allow_nan=False)
+            next_ids.extend([tok_table.output_start_id, *encode_plain_text(tokenizer, payload), tok_table.output_end_id])
+        opener = [tok_table.assistant_start_id, tok_table.think_start_id]
+        if no_think:
+            opener.append(tok_table.think_end_id)
+        next_ids.extend(opener)
+        return next_ids
+
+    tool_rounds = 0
+    tool_calls: list[dict[str, Any]] = []
+    think_parts: list[str] = []
+    reply = ""
+    stop_reason = "max_tool_rounds"
+    prev_sig: tuple[str, ...] | None = None
+
+    for _ in range(max_tool_rounds + 1):
+        turn = generate_turn(
+            model, tokenizer, cache, prefill_ids, act_dtype=act_dtype, device=device, tools_enabled=tools_enabled,
+            no_think=no_think, max_new_tokens=max_new_tokens, temperature=temperature, max_parallel_calls=max_parallel_calls,
+        )
+        if turn["state"] == "AFTER_TOOL_END" and turn["stop_reason"] == "tool_turn":
+            if tool_rounds >= max_tool_rounds:
+                stop_reason = "max_tool_rounds"
+                break
+            parsed = parse_tool_calls(turn["tokens"], tokenizer, tokens=tok_table)
+            sig = build_signature(parsed)
+            if prev_sig is not None and sig == prev_sig:
+                stop_reason = "duplicate_tool_call"
+                break
+            prev_sig = sig
+            think_text, _ = extract_think_and_tail(turn["tokens"])
+            if think_text:
+                think_parts.append(think_text)
+            prefill_ids = run_batch(parsed, tool_calls)
+            tool_rounds += 1
+            continue
+        if not turn["rolled_back"]:
+            think_text, tail = extract_think_and_tail(turn["tokens"])
+            if think_text:
+                think_parts.append(think_text)
+            if turn["state"] == "IN_REPLY":
+                reply = tokenizer.decode([t for t in tail if t >= tok_table.content_min_id], skip_special_tokens=False)
+        stop_reason = str(turn["stop_reason"])
+        break
+
+    return {"reply": reply, "think": "\n".join(think_parts), "tool_rounds": tool_rounds, "tool_calls": tool_calls, "stop_reason": stop_reason}
