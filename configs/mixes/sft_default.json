@@ -1,0 +1,37 @@
+{
+  "stage": "sft",
+  "name": "sft_default",
+  "seed": 42,
+  "sources": [
+    {
+      "source_id": "sft_general_qa",
+      "path": "data/sft/general_qa/*.parquet",
+      "weight": 0.38,
+      "max_think_tokens": 1024
+    },
+    {
+      "source_id": "sft_tool_positive",
+      "path": "data/sft/tool_positive/*.parquet",
+      "weight": 0.22,
+      "max_think_tokens": 1024
+    },
+    {
+      "source_id": "sft_tool_negative",
+      "path": "data/sft/tool_negative/*.parquet",
+      "weight": 0.10,
+      "max_think_tokens": 1024
+    },
+    {
+      "source_id": "sft_coding_swe",
+      "path": "data/sft/coding_swe/*.parquet",
+      "weight": 0.18,
+      "max_think_tokens": 2048
+    },
+    {
+      "source_id": "sft_math_stem",
+      "path": "data/sft/math_stem/*.parquet",
+      "weight": 0.12,
+      "max_think_tokens": 2048
+    }
+  ]
+}
