@@ -33,7 +33,7 @@ def sample_next_token(
     if temperature <= 0.0:
         return int(logits.argmax(dim=-1).item())
 
-    scaled = (logits - logits.max()) / float(temperature)
+    scaled = (logits - logits.topk(1, dim=-1)[0]) / float(temperature)
     vocab_size = int(scaled.shape[0])
     use_topk = 0 < top_k < vocab_size
     if not use_topk and top_p == 1.0:
