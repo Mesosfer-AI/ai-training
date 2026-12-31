@@ -17,6 +17,7 @@ from ai_training.inference.apply_allowlist_and_penalties import apply_allowlist_
 from ai_training.inference.decode_next_token import decode_next_token
 from ai_training.inference.generate_turn import generate_turn
 from ai_training.inference.run_tool_loop import run_tool_loop
+from ai_training.inference.sample_next_token import sample_next_token
 from ai_training.model.llm_model import FireLLM
 from ai_training.tokenizer.encode_plain_text import encode_plain_text
 from ai_training.tokenizer.train_bpe_tokenizer import train_bpe_tokenizer
@@ -28,9 +29,7 @@ def check_cuda_infer(device: str = "cuda:0") -> dict[str, object]:
             def __init__(self) -> None:
                 self.cfg, self.pos = base.cfg, 0
 
-            def __call__(
-                self, input_ids: fire.Tensor, act_dtype: str = "f32", cache: object = None, return_last_logits: bool = True
-            ) -> tuple[fire.Tensor, dict[int, fire.Tensor]]:
+            def __call__(self, input_ids: fire.Tensor, act_dtype: str = "f32", cache: object = None, return_last_logits: bool = True) -> tuple[fire.Tensor, dict[int, fire.Tensor]]:
                 seq = [int(v) for v in input_ids.reshape(-1).tolist()]
                 real_logits, loads = base(input_ids, act_dtype=act_dtype, cache=cache, return_last_logits=return_last_logits)
                 target = script[min(self.pos, len(script) - 1)]
@@ -56,7 +55,6 @@ def check_cuda_infer(device: str = "cuda:0") -> dict[str, object]:
         del m_src
 
         fire.reset_execution_stats()
-
         seq = [1, 8, 64, 65, 66, 67, 68]
         cache = allocate_kv_cache(cfg, max_seq_len=32, device=device, dtype=act_dtype, batch_size=1)
         with fire.no_grad():
@@ -83,6 +81,9 @@ def check_cuda_infer(device: str = "cuda:0") -> dict[str, object]:
         assert math.isfinite(float(m_pt[24].item())) and math.isfinite(float(m_tl[25].item()))
         assert math.isfinite(float(m_ae[13].item())) and math.isinf(float(m_ae[24].item()))
         assert abs(float(m_rp[13].item()) - 2.0) < 1e-5 and abs(float(m_rp[64].item()) - 0.5) < 1e-5
+        s_tk = sample_next_token(raw, temperature=0.8, top_k=8, top_p=0.9)
+        s_tp = sample_next_token(raw, temperature=0.8, top_k=0, top_p=0.9)
+        assert 0 <= s_tk < 512 and 0 <= s_tp < 512
 
         prefill_nt, prefill_th = [1, 8, 64, 9, 10, 65, 11, 12, 16, 17], [1, 8, 64, 9, 10, 65, 11, 12, 16]
         c_tool = allocate_kv_cache(cfg, max_seq_len=32, device=device, dtype=act_dtype)
@@ -112,8 +113,7 @@ def check_cuda_infer(device: str = "cuda:0") -> dict[str, object]:
         assert int(exec_stats["cuda_ops"]) > 0, f"Expected CUDA ops > 0: {exec_stats}"
         return {
             "status": "PASS", "device": device, "act_dtype": act_dtype, "kv_max_abs_diff": kv_diff,
-            "tool_rounds": int(res["tool_rounds"]), "cpu_fallback_ops": int(exec_stats["cpu_fallback_ops"]),
-            "cuda_ops": int(exec_stats["cuda_ops"]),
+            "tool_rounds": int(res["tool_rounds"]), "cpu_fallback_ops": int(exec_stats["cpu_fallback_ops"]), "cuda_ops": int(exec_stats["cuda_ops"]),
         }
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)

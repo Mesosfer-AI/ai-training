@@ -47,9 +47,20 @@ def sample_next_token(
 
     if top_p < 1.0:
         probs = F.softmax(vals, dim=-1)
-        cum = fire.cumsum(probs, dim=-1)
-        shifted = fire.cat([fire.zeros((1,), dtype="f32", device=dev), cum[:-1]], dim=0)
-        first_mask = fire.arange(0, int(vals.shape[0]), dtype="i32", device=dev) == 0
+        n = int(probs.shape[0])
+        block = math.isqrt(n - 1) + 1
+        n_blocks = (n + block - 1) // block
+        pad = n_blocks * block - n
+        probs_pad = fire.cat([probs, fire.zeros((pad,), dtype="f32", device=dev)], dim=0) if pad > 0 else probs
+        blocks = probs_pad.reshape(n_blocks, block)
+        idx_b = fire.arange(0, block, dtype="i32", device=dev)
+        upper_b = (idx_b.reshape(block, 1) < idx_b.reshape(1, block)).to(dtype="f32")
+        local_excl = blocks @ upper_b
+        idx_m = fire.arange(0, n_blocks, dtype="i32", device=dev)
+        lower_m = (idx_m.reshape(n_blocks, 1) > idx_m.reshape(1, n_blocks)).to(dtype="f32")
+        block_offsets = lower_m @ blocks.sum(dim=-1, keepdim=True)
+        shifted = (local_excl + block_offsets).reshape(-1)[:n]
+        first_mask = fire.arange(0, n, dtype="i32", device=dev) == 0
         keep = ((shifted < float(top_p)) | first_mask) & fire.isfinite(vals)
         vals = fire.where(keep, vals, fire.full_like(vals, float("-inf")))
 

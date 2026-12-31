@@ -60,8 +60,10 @@ def apply_allowlist_and_penalties(
     if (repetition_penalty != 1.0 or presence_penalty != 0.0) and generated_ids:
         seen = sorted({int(t) for t in generated_ids if tok_table.content_min_id <= int(t) < vocab_size})
     if seen:
-        seen_idx = fire.tensor(seen, dtype="i32", device=dev)
-        seen_mask = fire.isin(ids, seen_idx)
+        mask_vals = [False] * vocab_size
+        for tok_id in seen:
+            mask_vals[tok_id] = True
+        seen_mask = fire.tensor(mask_vals, dtype="bool", device=dev)
         if repetition_penalty != 1.0:
             rep = float(repetition_penalty)
             pen = fire.where(out > 0.0, out / rep, out * rep)

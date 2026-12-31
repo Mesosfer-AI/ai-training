@@ -52,8 +52,7 @@ def test_fsm_tool_loop() -> None:
     m_tool = apply_allowlist_and_penalties(raw, "IN_TOOL", True, True, False, 1, [])
     assert math.isfinite(float(m_tool[25].item())) and math.isinf(float(m_tool[24].item()))
     m_after = apply_allowlist_and_penalties(raw, "AFTER_TOOL_END", True, True, False, 1, [])
-    assert math.isfinite(float(m_after[13].item())) and math.isfinite(float(m_after[24].item()))
-    assert math.isinf(float(m_after[64].item())) and math.isinf(float(m_after[25].item()))
+    assert all(math.isfinite(float(m_after[i].item())) for i in (13, 24)) and all(math.isinf(float(m_after[i].item())) for i in (64, 25))
     m_cap = apply_allowlist_and_penalties(raw, "AFTER_TOOL_END", True, True, False, 8, [])
     assert math.isfinite(float(m_cap[13].item())) and math.isinf(float(m_cap[24].item()))
     m_reply = apply_allowlist_and_penalties(raw, "IN_REPLY", True, True, False, 0, [13, 17, 24, 64, 65], 2.0, 0.5)
@@ -65,9 +64,14 @@ def test_fsm_tool_loop() -> None:
     except ValueError:
         pass
 
-    assert sample_next_token(m_cap, temperature=0.0) == 13
-    assert sample_next_token(m_after, temperature=0.8) in (13, 24)
+    assert sample_next_token(m_cap, temperature=0.0) == 13 and sample_next_token(m_after, temperature=0.8) in (13, 24)
     assert sample_next_token(m_after, temperature=0.8, top_k=2, top_p=0.95) in (13, 24)
+    nuc = fire.tensor([0.0, -0.5, -1.2] + [-10.0] * 497, dtype="f32")
+    assert all(sample_next_token(nuc, temperature=1.0, top_k=10, top_p=0.8) in (0, 1) for _ in range(24))
+    assert all(sample_next_token(nuc, temperature=1.0, top_k=0, top_p=0.8) in (0, 1) for _ in range(24))
+    nuc_blk = fire.tensor([-0.01 * i for i in range(30)] + [-20.0] * 470, dtype="f32")
+    assert all(sample_next_token(nuc_blk, temperature=1.0, top_k=0, top_p=0.84) <= 24 for _ in range(24))
+    assert sample_next_token(fire.tensor([2.0], dtype="f32"), temperature=0.8, top_k=0, top_p=0.5) == 0
     for temp in (0.0, 0.8):
         try:
             sample_next_token(fire.tensor([float("inf"), 1.0, float("-inf")], dtype="f32"), temperature=temp)
@@ -75,8 +79,7 @@ def test_fsm_tool_loop() -> None:
         except ValueError:
             pass
     for extreme in (fire.tensor([1e35, 1.0, 0.0], dtype="f32"), fire.tensor([-1e35, float("-inf"), float("-inf")], dtype="f32")):
-        assert sample_next_token(extreme, temperature=1e-5) == 0
-        assert sample_next_token(extreme, temperature=1e-5, top_k=2, top_p=0.9) == 0
+        assert sample_next_token(extreme, temperature=1e-5) == 0 and sample_next_token(extreme, temperature=1e-5, top_k=2, top_p=0.9) == 0
 
     tmp_dir = Path(tempfile.mkdtemp())
     corpus = tmp_dir / "corpus.txt"
@@ -105,9 +108,7 @@ def test_fsm_tool_loop() -> None:
     c1_dup = encode_plain_text(tok, '{"id":"c9","name":"calculator","arguments":{"expr":"6*7"}}')
     res_dup = run_tool_loop(make_scripted(base, [24, *c1_ids, 25, 13, 24, *c1_dup, 25, 13]), tok, "dup", "f32", "cpu", max_seq_len=1536, max_new_tokens=256, no_think=True, tools_enabled=True)
     assert res_dup["stop_reason"] == "duplicate_tool_call" and res_dup["tool_rounds"] == 1
-    cap_script: list[int] = []
-    for r in range(10):
-        cap_script.extend([24, *encode_plain_text(tok, f'{{"id":"r{r}","name":"calculator","arguments":{{"expr":"{r}+1"}}}}'), 25, 13])
+    cap_script = [t for r in range(10) for t in (24, *encode_plain_text(tok, f'{{"id":"r{r}","name":"calculator","arguments":{{"expr":"{r}+1"}}}}'), 25, 13)]
     res_cap = run_tool_loop(make_scripted(base, cap_script), tok, "loop", "f32", "cpu", max_seq_len=3072, max_new_tokens=128, no_think=True, tools_enabled=True, max_tool_rounds=8)
     assert res_cap["tool_rounds"] == 8 and res_cap["stop_reason"] == "max_tool_rounds"
     raw_res = run_tool_loop(base, tok, "hello", "f32", "cpu", max_seq_len=1024, max_new_tokens=8, no_think=True, tools_enabled=True)
