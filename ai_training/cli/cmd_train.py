@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 
 from ai_training.configs.get_scale_preset import get_scale_preset
 from ai_training.trainer.run_training_stage import run_training_stage
@@ -64,10 +65,11 @@ def cmd_train(args: argparse.Namespace) -> int:
         init_from=args.init_from,
         resume=args.resume,
         grad_checkpointing=grad_ckpt,
+        save_every_steps=args.save_every_steps,
         val_mix_config_path=args.val_mix_config,
         eval_every_steps=args.eval_every_steps,
         eval_batches=args.eval_batches,
     )
-    summary = run_training_stage(train_cfg, model_cfg)
+    summary = run_training_stage(train_cfg, model_cfg, log_stream=sys.stderr)
     print(json.dumps(summary, allow_nan=False, sort_keys=True))
     return 0

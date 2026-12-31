@@ -72,14 +72,16 @@ def prepare_val_state(
 
     def load_jsonl(path: Path) -> list[dict[str, object]]:
         rows: list[dict[str, object]] = []
+        prev_step = -1
         for line in path.read_text(encoding="utf-8").splitlines():
             stripped = line.strip()
             if not stripped:
                 continue
             item = json.loads(stripped)
             step_val = item.get("step") if isinstance(item, dict) else None
-            if not isinstance(item, dict) or isinstance(step_val, bool) or not isinstance(step_val, int):
+            if not isinstance(item, dict) or isinstance(step_val, bool) or not isinstance(step_val, int) or step_val <= prev_step:
                 raise ValueError(f"Invalid eval_history entry in {path}")
+            prev_step = step_val
             rows.append(item)
         return rows
 

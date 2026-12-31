@@ -32,8 +32,19 @@ def cli_main(argv: list[str] | None = None) -> int:
     train_p.add_argument("--init-from", type=str, default=None)
     train_p.add_argument("--resume", type=str, default=None)
     train_p.add_argument("--grad-checkpointing", action=argparse.BooleanOptionalAction, default=None)
+    train_p.add_argument(
+        "--save-every-steps",
+        type=int,
+        default=100,
+        help="Save rolling checkpoint every N steps (0 disables periodic saves; triggers validation when --val-mix-config is set).",
+    )
     train_p.add_argument("--val-mix-config", type=str, default=None)
-    train_p.add_argument("--eval-every-steps", type=int, default=0)
+    train_p.add_argument(
+        "--eval-every-steps",
+        type=int,
+        default=0,
+        help="Additional periodic validation cadence in steps (0 relies on checkpoint and final-step validation).",
+    )
     train_p.add_argument("--eval-batches", type=int, default=4, help="Validation sequences evaluated per source.")
 
     eval_p = subparsers.add_parser("eval", help="Evaluate Stage 1 pretrain, Stage 2 midtrain, or Stage 3 sft checkpoint.")
