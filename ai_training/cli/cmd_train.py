@@ -64,7 +64,10 @@ def cmd_train(args: argparse.Namespace) -> int:
         init_from=args.init_from,
         resume=args.resume,
         grad_checkpointing=grad_ckpt,
+        val_mix_config_path=args.val_mix_config,
+        eval_every_steps=args.eval_every_steps,
+        eval_batches=args.eval_batches,
     )
     summary = run_training_stage(train_cfg, model_cfg)
-    print(json.dumps(summary, sort_keys=True))
+    print(json.dumps(summary, allow_nan=False, sort_keys=True))
     return 0

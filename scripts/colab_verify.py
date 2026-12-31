@@ -15,6 +15,7 @@ if SCRIPTS_DIR not in sys.path:
 
 from colab.check_cuda_checkpoint import check_cuda_checkpoint
 from colab.check_cuda_dense import check_cuda_dense
+from colab.check_cuda_eval import check_cuda_eval
 from colab.check_cuda_infer import check_cuda_infer
 from colab.check_cuda_moe import check_cuda_moe
 
@@ -39,6 +40,7 @@ def colab_verify() -> int:
         ("moe", check_cuda_moe),
         ("checkpoint", check_cuda_checkpoint),
         ("infer", check_cuda_infer),
+        ("eval", check_cuda_eval),
     )
     results: dict[str, dict[str, object]] = {}
     all_ok = True

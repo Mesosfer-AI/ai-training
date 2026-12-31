@@ -1,9 +1,10 @@
-"""Parse unified 4-stage train and infer CLI arguments and dispatch handlers."""
+"""Parse unified 4-stage train, eval, and infer CLI arguments and dispatch handlers."""
 
 from __future__ import annotations
 
 import argparse
 
+from ai_training.cli.cmd_eval import cmd_eval
 from ai_training.cli.cmd_infer import cmd_infer
 from ai_training.cli.cmd_train import cmd_train
 
@@ -13,7 +14,7 @@ SCALE_CHOICES = ("tiny", "1b", "3b", "7b", "14b", "1b-moe", "3b-moe", "8b-moe")
 def cli_main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m ai_training.cli",
-        description="Unified 4-stage Fire-AI LLM training and lightweight inference CLI.",
+        description="Unified 4-stage Fire-AI LLM training, evaluation, and lightweight inference CLI.",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
@@ -31,6 +32,18 @@ def cli_main(argv: list[str] | None = None) -> int:
     train_p.add_argument("--init-from", type=str, default=None)
     train_p.add_argument("--resume", type=str, default=None)
     train_p.add_argument("--grad-checkpointing", action=argparse.BooleanOptionalAction, default=None)
+    train_p.add_argument("--val-mix-config", type=str, default=None)
+    train_p.add_argument("--eval-every-steps", type=int, default=0)
+    train_p.add_argument("--eval-batches", type=int, default=4, help="Validation sequences evaluated per source.")
+
+    eval_p = subparsers.add_parser("eval", help="Evaluate Stage 1 pretrain, Stage 2 midtrain, or Stage 3 sft checkpoint.")
+    eval_p.add_argument("--stage", choices=("pretrain", "midtrain", "sft"), required=True)
+    eval_p.add_argument("--checkpoint", type=str, required=True)
+    eval_p.add_argument("--mix-config", type=str, required=True)
+    eval_p.add_argument("--tokenizer", type=str, required=True)
+    eval_p.add_argument("--seq-len", type=int, default=None)
+    eval_p.add_argument("--eval-batches", type=int, default=4, help="Validation sequences evaluated per source.")
+    eval_p.add_argument("--output-json", type=str, default=None)
 
     infer_p = subparsers.add_parser("infer", help="Run Stage 4 KV-cache decoding and offline tool-loop inference.")
     infer_p.add_argument("--checkpoint", type=str, required=True)
@@ -43,6 +56,8 @@ def cli_main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "train":
         return cmd_train(args)
+    if args.command == "eval":
+        return cmd_eval(args)
     if args.command == "infer":
         return cmd_infer(args)
     raise ValueError(f"Unsupported command: {args.command!r}")

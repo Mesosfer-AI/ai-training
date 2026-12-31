@@ -10,6 +10,7 @@ from ai_training.checkpoint.load_safetensors_model import load_safetensors_model
 from ai_training.checkpoint.load_train_checkpoint import load_train_checkpoint
 from ai_training.model.llm_model import FireLLM
 from ai_training.optim.partition_params import partition_params
+from ai_training.trainer.validate_eval_config import validate_eval_config
 from ai_training.types.model_config import ModelConfig
 from ai_training.types.train_config import TrainConfig
 
@@ -56,6 +57,7 @@ def setup_train_runtime(
         raise ValueError("init_from must be a non-empty path")
     if train_cfg.resume is not None and not str(train_cfg.resume).strip():
         raise ValueError("resume must be a non-empty path")
+    validate_eval_config(train_cfg)
 
     resolved_device = ("cuda:0" if fire.cuda.is_available() else "cpu") if device is None else str(device)
     act_dtype = ("bf16" if fire.cuda.is_bf16_supported() else "f16") if resolved_device.startswith("cuda") else "f32"
@@ -99,18 +101,7 @@ def setup_train_runtime(
         cursor_state = dict(resumed["cursor_state"])
 
     return {
-        "model": model,
-        "model_cfg": model_cfg,
-        "train_cfg": train_cfg,
-        "device": resolved_device,
-        "act_dtype": act_dtype,
-        "muon_params": muon_params,
-        "muon_state": muon_state,
-        "adamw_opt": adamw_opt,
-        "scaler": scaler,
-        "step": step,
-        "warmup_steps": warmup_steps,
-        "total_steps": total_steps,
-        "tokens_seen": tokens_seen,
-        "cursor_state": cursor_state,
+        "model": model, "model_cfg": model_cfg, "train_cfg": train_cfg, "device": resolved_device, "act_dtype": act_dtype,
+        "muon_params": muon_params, "muon_state": muon_state, "adamw_opt": adamw_opt, "scaler": scaler,
+        "step": step, "warmup_steps": warmup_steps, "total_steps": total_steps, "tokens_seen": tokens_seen, "cursor_state": cursor_state,
     }

@@ -10,6 +10,8 @@ from tokenizers import Tokenizer
 from ai_training.checkpoint.save_safetensors_model import save_safetensors_model
 from ai_training.checkpoint.save_train_checkpoint import save_train_checkpoint
 from ai_training.configs.load_mix_config import load_mix_config
+from ai_training.eval.maybe_run_step_eval import maybe_run_step_eval
+from ai_training.eval.prepare_val_state import prepare_val_state
 from ai_training.model.llm_model import FireLLM
 from ai_training.trainer.build_stage_batches import build_stage_batches
 from ai_training.trainer.run_train_step import run_train_step
@@ -41,14 +43,8 @@ def run_training_stage(
     tokens_seen = int(runtime["tokens_seen"])
 
     batch_iter = build_stage_batches(
-        train_cfg.stage,
-        mix_cfg,
-        tokenizer,
-        train_cfg.seq_len,
-        train_cfg.micro_batch_size,
-        train_cfg.fim_prob,
-        cursor_state,
-        seed=train_cfg.seed,
+        train_cfg.stage, mix_cfg, tokenizer, train_cfg.seq_len,
+        train_cfg.micro_batch_size, train_cfg.fim_prob, cursor_state, seed=train_cfg.seed,
     )
 
     max_steps = train_cfg.max_steps
@@ -79,6 +75,7 @@ def run_training_stage(
     last_loss = 0.0
     same_resume_dir = train_cfg.resume is not None and Path(train_cfg.resume).resolve() == Path(train_cfg.output_dir).resolve()
     last_saved_step: int | None = step if same_resume_dir else None
+    val_state = prepare_val_state(train_cfg, mix_cfg, tokenizer, step, same_resume_dir)
 
     while (max_steps is None or step < max_steps) and (max_tokens is None or tokens_seen < max_tokens):
         micro_batches = pull_batches(compute_n_micro(step, tokens_seen))
@@ -90,6 +87,7 @@ def run_training_stage(
         tokens_seen += sum(len(seq) for inp_rows, _ in micro_batches for seq in inp_rows)
         runtime["step"] = step
         runtime["tokens_seen"] = tokens_seen
+        maybe_run_step_eval(val_state, runtime, tokenizer, step, tokens_seen, is_final=False)
         if train_cfg.save_every_steps > 0 and step % train_cfg.save_every_steps == 0:
             save_train_checkpoint(
                 train_cfg.output_dir, step, model, adamw_opt, muon_state, scaler,
@@ -103,16 +101,14 @@ def run_training_stage(
             train_cfg, warmup_steps, total_steps, tokens_seen, cursor_state,
         )
 
+    maybe_run_step_eval(val_state, runtime, tokenizer, step, tokens_seen, is_final=True)
     save_safetensors_model(
-        model,
-        model_cfg,
-        train_cfg.output_dir,
-        export_dtype=train_cfg.export_dtype,
-        tokenizer_path=train_cfg.tokenizer_path,
+        model, model_cfg, train_cfg.output_dir, export_dtype=train_cfg.export_dtype, tokenizer_path=train_cfg.tokenizer_path,
     )
-    return {
-        "step": step,
-        "tokens_seen": tokens_seen,
-        "last_loss": last_loss,
-        "output_dir": str(train_cfg.output_dir),
-    }
+    summary: dict[str, object] = {"step": step, "tokens_seen": tokens_seen, "last_loss": last_loss, "output_dir": str(train_cfg.output_dir)}
+    if val_state is not None:
+        hist: Any = val_state["history"]
+        summary["eval_runs"] = val_state["eval_runs"]
+        summary["eval_history_len"] = len(hist)
+        summary["last_eval"] = hist[-1] if hist else None
+    return summary

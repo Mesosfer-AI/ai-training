@@ -35,3 +35,6 @@ class TrainConfig:
     grad_checkpointing: bool = False
     save_every_steps: int = 100
     seed: int = 42
+    val_mix_config_path: str | None = None
+    eval_every_steps: int = 0
+    eval_batches: int = 4

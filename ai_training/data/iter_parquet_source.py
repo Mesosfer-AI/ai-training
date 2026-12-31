@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import glob
 from collections.abc import Iterator
-from pathlib import Path
 
 import pyarrow.parquet as pq
-from huggingface_hub import HfFileSystem
+
+from ai_training.data.resolve_parquet_shards import resolve_parquet_shards
 
 
 def iter_parquet_source(
@@ -28,26 +27,6 @@ def iter_parquet_source(
             raise ValueError(f"source_cursor[{key!r}] must be a non-negative int")
         return val
 
-    def resolve_shards(spec: str) -> tuple[list[str], object | None]:
-        if spec.startswith("hf://"):
-            fs = HfFileSystem()
-            entries = fs.glob(spec, detail=True)
-            found = sorted(p for p, info in entries.items() if info.get("type") == "file")
-            if not found:
-                raise FileNotFoundError(f"No Parquet shards matched: {spec}")
-            return found, fs
-        is_literal = False
-        try:
-            is_literal = Path(spec).is_file()
-        except OSError:
-            is_literal = False
-        if is_literal:
-            return [spec], None
-        found = sorted(p for p in glob.glob(spec, recursive=True) if Path(p).is_file())
-        if not found:
-            raise FileNotFoundError(f"No Parquet shards matched: {spec}")
-        return found, None
-
     def next_position(
         shard_i: int, rg_i: int, row_i: int, n_rows: int, n_rgs: int, n_shards: int
     ) -> tuple[int, int, int]:
@@ -66,7 +45,7 @@ def iter_parquet_source(
     shard_idx = parse_cursor_int("shard_idx")
     row_group = parse_cursor_int("row_group")
     row_offset = parse_cursor_int("row_offset")
-    shards, fs = resolve_shards(path_spec)
+    shards, fs = resolve_parquet_shards(path_spec)
     num_shards = len(shards)
     if shard_idx >= num_shards:
         shard_idx, row_group, row_offset = 0, 0, 0
