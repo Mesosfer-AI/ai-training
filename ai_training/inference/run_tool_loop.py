@@ -12,14 +12,9 @@ from ai_training.inference.format_chat_prompt import format_chat_prompt
 from ai_training.inference.generate_turn import generate_turn
 from ai_training.inference.parse_tool_calls import parse_tool_calls
 from ai_training.model.llm_model import FireLLM
-from ai_training.sandbox.dispatch_tool_call import dispatch_tool_call
+from ai_training.sandbox.dispatch_tool_call import DEFAULT_TOOLS, dispatch_tool_call
 from ai_training.tokenizer.encode_plain_text import encode_plain_text
 from ai_training.types.special_tokens import SpecialTokenTable
-
-DEFAULT_TOOLS: list[dict[str, object]] = [
-    {"name": "calculator", "parameters": {"type": "object", "properties": {"expr": {"type": "string"}}, "required": ["expr"]}},
-    {"name": "lookup_fixture", "parameters": {"type": "object", "properties": {"domain": {"type": "string"}, "query": {"type": "string"}}, "required": ["domain", "query"]}},
-]
 
 
 def run_tool_loop(

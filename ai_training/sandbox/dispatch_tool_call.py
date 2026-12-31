@@ -5,6 +5,11 @@ from __future__ import annotations
 from ai_training.sandbox.eval_calculator import eval_calculator
 from ai_training.sandbox.lookup_fixture import lookup_fixture
 
+DEFAULT_TOOLS: list[dict[str, object]] = [
+    {"name": "calculator", "parameters": {"type": "object", "properties": {"expr": {"type": "string"}}, "required": ["expr"]}},
+    {"name": "lookup_fixture", "parameters": {"type": "object", "properties": {"domain": {"type": "string"}, "query": {"type": "string"}}, "required": ["domain", "query"]}},
+]
+
 
 def dispatch_tool_call(call: dict[str, object]) -> dict[str, object]:
     is_dict = isinstance(call, dict)

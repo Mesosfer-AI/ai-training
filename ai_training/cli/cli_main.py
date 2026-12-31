@@ -7,8 +7,9 @@ import argparse
 from ai_training.cli.cmd_eval import cmd_eval
 from ai_training.cli.cmd_infer import cmd_infer
 from ai_training.cli.cmd_train import cmd_train
+from ai_training.configs.get_scale_preset import SCALE_PRESETS
 
-SCALE_CHOICES = ("tiny", "1b", "3b", "7b", "14b", "1b-moe", "3b-moe", "8b-moe")
+SCALE_CHOICES = tuple(SCALE_PRESETS)
 
 
 def cli_main(argv: list[str] | None = None) -> int:
@@ -27,6 +28,7 @@ def cli_main(argv: list[str] | None = None) -> int:
     train_p.add_argument("--max-tokens", type=int, default=None)
     train_p.add_argument("--max-steps", type=int, default=None)
     train_p.add_argument("--seq-len", type=int, default=None)
+    train_p.add_argument("--micro-batch-size", type=int, default=1, help="Sequences per micro-batch before gradient accumulation.")
     train_p.add_argument("--optimizer", choices=("muon-adamw", "adamw"), default="muon-adamw")
     train_p.add_argument("--export-dtype", choices=("bf16", "f32"), default="bf16")
     train_p.add_argument("--init-from", type=str, default=None)

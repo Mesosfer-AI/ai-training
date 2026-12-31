@@ -1,0 +1,737 @@
+{
+  "version": 1,
+  "pools": {
+    "fineweb_edu_350bt": {
+      "repo": "HuggingFaceFW/fineweb-edu",
+      "spec": "hf://datasets/HuggingFaceFW/fineweb-edu@87f09149ef4734204d70ed1d046ddc9ca3f2b8f9/sample/350BT/*.parquet"
+    },
+    "fineweb2_id_train": {
+      "repo": "HuggingFaceFW/fineweb-2",
+      "spec": "hf://datasets/HuggingFaceFW/fineweb-2@af9c13333eb981300149d5ca60a8e9d659b276b9/data/ind_Latn/train/*.parquet"
+    },
+    "wikipedia_id_train": {
+      "repo": "wikimedia/wikipedia",
+      "spec": "hf://datasets/wikimedia/wikipedia@b04c8d1ceb2f5cd4588862100d08de323dccfbaa/20231101.id/train-*.parquet"
+    },
+    "opencoder_fineweb_code": {
+      "repo": "OpenCoder-LLM/opc-fineweb-code-corpus",
+      "spec": "hf://datasets/OpenCoder-LLM/opc-fineweb-code-corpus@9e8e48e666c226294d6f9e6c2e13f2c84c1c06f3/data/*.parquet"
+    },
+    "finemath_3plus": {
+      "repo": "HuggingFaceTB/finemath",
+      "spec": "hf://datasets/HuggingFaceTB/finemath@e92b25a616738fe95dc186b64dfb19f9c8525594/finemath-3plus/*.parquet"
+    },
+    "infiwebmath_3plus": {
+      "repo": "HuggingFaceTB/finemath",
+      "spec": "hf://datasets/HuggingFaceTB/finemath@e92b25a616738fe95dc186b64dfb19f9c8525594/infiwebmath-3plus/*.parquet"
+    },
+    "finemath_4plus": {
+      "repo": "HuggingFaceTB/finemath",
+      "spec": "hf://datasets/HuggingFaceTB/finemath@e92b25a616738fe95dc186b64dfb19f9c8525594/finemath-4plus/*.parquet"
+    },
+    "infiwebmath_4plus": {
+      "repo": "HuggingFaceTB/finemath",
+      "spec": "hf://datasets/HuggingFaceTB/finemath@e92b25a616738fe95dc186b64dfb19f9c8525594/infiwebmath-4plus/*.parquet"
+    },
+    "cosmopedia_v2_train": {
+      "repo": "HuggingFaceTB/cosmopedia-v2",
+      "spec": "hf://datasets/HuggingFaceTB/cosmopedia-v2@3ba9d605774198c5868892d7a8deda78031a781f/cosmopedia-v2/train-*.parquet"
+    },
+    "smoltalk2_mid_nemotron_r1": {
+      "repo": "HuggingFaceTB/smoltalk2",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk2@fc6cc2103c066455aade5d7fbb346039ae36ca5e/Mid/Llama_Nemotron_Post_Training_Dataset_reasoning_r1-*.parquet"
+    },
+    "smoltalk2_openthoughts3_no_think_code": {
+      "repo": "HuggingFaceTB/smoltalk2",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk2@fc6cc2103c066455aade5d7fbb346039ae36ca5e/SFT/OpenThoughts3_1.2M_no_think_no_think-00000-of-00003.parquet"
+    },
+    "smoltalk2_openthoughts3_no_think_math": {
+      "repo": "HuggingFaceTB/smoltalk2",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk2@fc6cc2103c066455aade5d7fbb346039ae36ca5e/SFT/OpenThoughts3_1.2M_no_think_no_think-00001-of-00003.parquet"
+    },
+    "smoltalk2_openthoughts3_no_think_qa": {
+      "repo": "HuggingFaceTB/smoltalk2",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk2@fc6cc2103c066455aade5d7fbb346039ae36ca5e/SFT/OpenThoughts3_1.2M_no_think_no_think-00002-of-00003.parquet"
+    },
+    "smoltalk2_mixture_science_no_think": {
+      "repo": "HuggingFaceTB/smoltalk2",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk2@fc6cc2103c066455aade5d7fbb346039ae36ca5e/SFT/Mixture_of_Thoughts_science_no_think-*.parquet"
+    },
+    "smoltalk2_table_gpt_think": {
+      "repo": "HuggingFaceTB/smoltalk2",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk2@fc6cc2103c066455aade5d7fbb346039ae36ca5e/SFT/table_gpt_Qwen3_32B_think-*.parquet"
+    },
+    "smoltalk2_magpie_ultra_no_think": {
+      "repo": "HuggingFaceTB/smoltalk2",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk2@fc6cc2103c066455aade5d7fbb346039ae36ca5e/SFT/smoltalk_smollm3_smol_magpie_ultra_no_think-*.parquet"
+    },
+    "smoltalk2_openhermes_no_think": {
+      "repo": "HuggingFaceTB/smoltalk2",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk2@fc6cc2103c066455aade5d7fbb346039ae36ca5e/SFT/OpenHermes_2.5_no_think-*.parquet"
+    },
+    "smoltalk2_everyday_think": {
+      "repo": "HuggingFaceTB/smoltalk2",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk2@fc6cc2103c066455aade5d7fbb346039ae36ca5e/SFT/smoltalk_everyday_convs_reasoning_Qwen3_32B_think-*.parquet"
+    },
+    "smoltalk2_multiturn_if_think": {
+      "repo": "HuggingFaceTB/smoltalk2",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk2@fc6cc2103c066455aade5d7fbb346039ae36ca5e/SFT/multi_turn_reasoning_if_think-*.parquet"
+    },
+    "smoltalk2_systemchats_no_think": {
+      "repo": "HuggingFaceTB/smoltalk2",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk2@fc6cc2103c066455aade5d7fbb346039ae36ca5e/SFT/smoltalk_smollm3_systemchats_30k_no_think-*.parquet"
+    },
+    "aya_collection_id_train": {
+      "repo": "CohereLabs/aya_collection_language_split",
+      "spec": "hf://datasets/CohereLabs/aya_collection_language_split@a3af2fde4b4cb5b2775830b11244a1a20b5f004f/indonesian/train-*.parquet"
+    },
+    "smoltalk2_smolagents_tool_think": {
+      "repo": "HuggingFaceTB/smoltalk2",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk2@fc6cc2103c066455aade5d7fbb346039ae36ca5e/SFT/smolagents_toolcalling_traces_think-*.parquet"
+    },
+    "smoltalk2_hermes_tool_no_think": {
+      "repo": "HuggingFaceTB/smoltalk2",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk2@fc6cc2103c066455aade5d7fbb346039ae36ca5e/SFT/hermes_function_calling_v1_no_think-*.parquet"
+    },
+    "smoltalk2_systemchats_think": {
+      "repo": "HuggingFaceTB/smoltalk2",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk2@fc6cc2103c066455aade5d7fbb346039ae36ca5e/SFT/smoltalk_systemchats_Qwen3_32B_think-*.parquet"
+    },
+    "smoltalk_explore_rewriting_train": {
+      "repo": "HuggingFaceTB/smoltalk",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk@5feaf2fd3ffca7c237fc38d1861bc30365d48ffa/data/explore-instruct-rewriting/train-*.parquet"
+    },
+    "aya_dataset_train": {
+      "repo": "CohereLabs/aya_dataset",
+      "spec": "hf://datasets/CohereLabs/aya_dataset@f9ea04583f02a8f86404ff6c58bf75fe637df8a2/data/train-*.parquet"
+    },
+    "opc_sft_educational": {
+      "repo": "OpenCoder-LLM/opc-sft-stage2",
+      "spec": "hf://datasets/OpenCoder-LLM/opc-sft-stage2@7d28f40d579edd7c24402d17d0c7639f991e6f8d/educational_instruct/train-*.parquet"
+    },
+    "opc_sft_evol": {
+      "repo": "OpenCoder-LLM/opc-sft-stage2",
+      "spec": "hf://datasets/OpenCoder-LLM/opc-sft-stage2@7d28f40d579edd7c24402d17d0c7639f991e6f8d/evol_instruct/train-*.parquet"
+    },
+    "opc_sft_package": {
+      "repo": "OpenCoder-LLM/opc-sft-stage2",
+      "spec": "hf://datasets/OpenCoder-LLM/opc-sft-stage2@7d28f40d579edd7c24402d17d0c7639f991e6f8d/package_instruct/train-*.parquet"
+    },
+    "smoltalk_numina_cot_train": {
+      "repo": "HuggingFaceTB/smoltalk",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk@5feaf2fd3ffca7c237fc38d1861bc30365d48ffa/data/numina-cot-100k/train-*.parquet"
+    },
+    "smoltalk_metamathqa_train": {
+      "repo": "HuggingFaceTB/smoltalk",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk@5feaf2fd3ffca7c237fc38d1861bc30365d48ffa/data/metamathqa-50k/train-*.parquet"
+    }
+  },
+  "domains": {
+    "pretrain_web": {
+      "default": [
+        {
+          "pool": "fineweb_edu_350bt",
+          "weight": 1.0,
+          "min_int_score": 3,
+          "exclude_url": "wikipedia.org",
+          "est_pass_rate": 0.75
+        }
+      ]
+    },
+    "pretrain_id_prose": {
+      "en_id": [
+        {
+          "pool": "fineweb2_id_train",
+          "weight": 0.92,
+          "min_chars": 256,
+          "exclude_url": "wikipedia.org",
+          "est_pass_rate": 0.70
+        },
+        {
+          "pool": "wikipedia_id_train",
+          "weight": 0.08,
+          "min_chars": 1200,
+          "est_pass_rate": 0.65
+        }
+      ]
+    },
+    "pretrain_code": {
+      "default": [
+        {
+          "pool": "opencoder_fineweb_code",
+          "weight": 1.0,
+          "min_chars": 200,
+          "is_code": true,
+          "est_pass_rate": 0.80
+        }
+      ]
+    },
+    "pretrain_math": {
+      "default": [
+        {
+          "pool": "finemath_3plus",
+          "weight": 0.65,
+          "max_int_score": 3,
+          "est_pass_rate": 0.55
+        },
+        {
+          "pool": "infiwebmath_3plus",
+          "weight": 0.35,
+          "max_int_score": 3,
+          "est_pass_rate": 0.55
+        }
+      ]
+    },
+    "pretrain_textbooks_wiki_qa": {
+      "default": [
+        {
+          "pool": "cosmopedia_v2_train",
+          "weight": 1.0,
+          "min_chars": 300,
+          "est_pass_rate": 0.85
+        }
+      ]
+    },
+    "midtrain_web": {
+      "default": [
+        {
+          "pool": "fineweb_edu_350bt",
+          "weight": 1.0,
+          "min_int_score": 4,
+          "exclude_url": "wikipedia.org",
+          "est_pass_rate": 0.25
+        }
+      ]
+    },
+    "midtrain_id_prose": {
+      "en_id": [
+        {
+          "pool": "fineweb2_id_train",
+          "weight": 0.92,
+          "min_chars": 600,
+          "exclude_url": "wikipedia.org",
+          "est_pass_rate": 0.50
+        },
+        {
+          "pool": "wikipedia_id_train",
+          "weight": 0.08,
+          "min_chars": 1500,
+          "est_pass_rate": 0.55
+        }
+      ]
+    },
+    "midtrain_code": {
+      "default": [
+        {
+          "pool": "opencoder_fineweb_code",
+          "weight": 1.0,
+          "min_chars": 600,
+          "is_code": true,
+          "est_pass_rate": 0.60
+        }
+      ]
+    },
+    "midtrain_math": {
+      "default": [
+        {
+          "pool": "finemath_4plus",
+          "weight": 0.70,
+          "min_int_score": 4,
+          "est_pass_rate": 0.70
+        },
+        {
+          "pool": "infiwebmath_4plus",
+          "weight": 0.30,
+          "min_int_score": 4,
+          "est_pass_rate": 0.70
+        }
+      ]
+    },
+    "midtrain_textbooks_wiki_qa": {
+      "default": [
+        {
+          "pool": "cosmopedia_v2_train",
+          "weight": 1.0,
+          "min_chars": 800,
+          "est_pass_rate": 0.70
+        }
+      ]
+    },
+    "midtrain_annealing_longctx": {
+      "default": [
+        {
+          "pool": "smoltalk2_mid_nemotron_r1",
+          "weight": 1.0,
+          "messages_col": "messages",
+          "min_chars": 6000,
+          "est_pass_rate": 0.25
+        }
+      ]
+    },
+    "sft_general_qa": {
+      "en_id": [
+        {
+          "pool": "smoltalk2_openthoughts3_no_think_qa",
+          "weight": 0.26,
+          "format": "messages",
+          "messages_col": "messages",
+          "est_pass_rate": 0.85
+        },
+        {
+          "pool": "smoltalk2_everyday_think",
+          "weight": 0.08,
+          "format": "messages",
+          "messages_col": "messages",
+          "est_pass_rate": 0.70
+        },
+        {
+          "pool": "smoltalk2_multiturn_if_think",
+          "weight": 0.10,
+          "format": "messages",
+          "messages_col": "messages",
+          "est_pass_rate": 0.25
+        },
+        {
+          "pool": "smoltalk2_magpie_ultra_no_think",
+          "weight": 0.20,
+          "format": "messages",
+          "messages_col": "messages",
+          "est_pass_rate": 0.75
+        },
+        {
+          "pool": "smoltalk2_openhermes_no_think",
+          "weight": 0.10,
+          "format": "messages",
+          "messages_col": "messages",
+          "min_reply_chars": 16,
+          "est_pass_rate": 0.55
+        },
+        {
+          "pool": "smoltalk2_systemchats_no_think",
+          "weight": 0.04,
+          "format": "messages",
+          "messages_col": "messages",
+          "est_pass_rate": 0.70
+        },
+        {
+          "pool": "aya_collection_id_train",
+          "weight": 0.22,
+          "format": "pair",
+          "input_col": "inputs",
+          "output_col": "targets",
+          "lang_filter": "ind",
+          "min_reply_chars": 16,
+          "exclude_dataset_names": [
+            "Flan-lambada (T)",
+            "PIQA (T)",
+            "NusaX-senti-inst",
+            "PAWS-Wiki (T)"
+          ],
+          "est_pass_rate": 0.55
+        }
+      ],
+      "en_code": [
+        {
+          "pool": "smoltalk2_openthoughts3_no_think_qa",
+          "weight": 0.34,
+          "format": "messages",
+          "messages_col": "messages",
+          "est_pass_rate": 0.85
+        },
+        {
+          "pool": "smoltalk2_magpie_ultra_no_think",
+          "weight": 0.28,
+          "format": "messages",
+          "messages_col": "messages",
+          "est_pass_rate": 0.75
+        },
+        {
+          "pool": "smoltalk2_openhermes_no_think",
+          "weight": 0.16,
+          "format": "messages",
+          "messages_col": "messages",
+          "min_reply_chars": 16,
+          "est_pass_rate": 0.55
+        },
+        {
+          "pool": "smoltalk2_everyday_think",
+          "weight": 0.08,
+          "format": "messages",
+          "messages_col": "messages",
+          "est_pass_rate": 0.70
+        },
+        {
+          "pool": "smoltalk2_multiturn_if_think",
+          "weight": 0.10,
+          "format": "messages",
+          "messages_col": "messages",
+          "est_pass_rate": 0.25
+        },
+        {
+          "pool": "smoltalk2_systemchats_no_think",
+          "weight": 0.04,
+          "format": "messages",
+          "messages_col": "messages",
+          "est_pass_rate": 0.70
+        }
+      ]
+    },
+    "sft_tool_positive": {
+      "default": [
+        {
+          "pool": "smoltalk2_smolagents_tool_think",
+          "weight": 0.46,
+          "format": "tool_trace",
+          "min_reply_chars": 1,
+          "est_pass_rate": 0.30
+        },
+        {
+          "pool": "smoltalk2_hermes_tool_no_think",
+          "weight": 0.46,
+          "format": "tool_trace",
+          "min_reply_chars": 1,
+          "est_pass_rate": 0.50
+        },
+        {
+          "builtin": "builtin://tool_sft_positive",
+          "weight": 0.08,
+          "format": "canonical",
+          "min_reply_chars": 16,
+          "est_pass_rate": 0.95
+        }
+      ]
+    },
+    "sft_tool_negative": {
+      "en_id": [
+        {
+          "pool": "smoltalk2_systemchats_think",
+          "weight": 0.24,
+          "format": "messages",
+          "messages_col": "messages",
+          "attach_default_tools": true,
+          "exclude_tool_triggers": true,
+          "est_pass_rate": 0.65
+        },
+        {
+          "pool": "smoltalk2_magpie_ultra_no_think",
+          "weight": 0.26,
+          "format": "messages",
+          "messages_col": "messages",
+          "attach_default_tools": true,
+          "exclude_tool_triggers": true,
+          "est_pass_rate": 0.70
+        },
+        {
+          "pool": "smoltalk2_openhermes_no_think",
+          "weight": 0.18,
+          "format": "messages",
+          "messages_col": "messages",
+          "min_reply_chars": 16,
+          "attach_default_tools": true,
+          "exclude_tool_triggers": true,
+          "est_pass_rate": 0.50
+        },
+        {
+          "pool": "smoltalk_explore_rewriting_train",
+          "weight": 0.14,
+          "format": "messages",
+          "messages_col": "messages",
+          "attach_default_tools": true,
+          "exclude_tool_triggers": true,
+          "est_pass_rate": 0.70
+        },
+        {
+          "pool": "aya_dataset_train",
+          "weight": 0.06,
+          "format": "pair",
+          "input_col": "inputs",
+          "output_col": "targets",
+          "lang_filter": "ind",
+          "min_reply_chars": 16,
+          "attach_default_tools": true,
+          "exclude_tool_triggers": true,
+          "est_pass_rate": 0.003
+        },
+        {
+          "builtin": "builtin://tool_sft_negative",
+          "weight": 0.12,
+          "format": "canonical",
+          "est_pass_rate": 0.95
+        }
+      ],
+      "en_code": [
+        {
+          "pool": "smoltalk2_systemchats_think",
+          "weight": 0.24,
+          "format": "messages",
+          "messages_col": "messages",
+          "attach_default_tools": true,
+          "exclude_tool_triggers": true,
+          "est_pass_rate": 0.65
+        },
+        {
+          "pool": "smoltalk2_magpie_ultra_no_think",
+          "weight": 0.32,
+          "format": "messages",
+          "messages_col": "messages",
+          "attach_default_tools": true,
+          "exclude_tool_triggers": true,
+          "est_pass_rate": 0.70
+        },
+        {
+          "pool": "smoltalk2_openhermes_no_think",
+          "weight": 0.18,
+          "format": "messages",
+          "messages_col": "messages",
+          "min_reply_chars": 16,
+          "attach_default_tools": true,
+          "exclude_tool_triggers": true,
+          "est_pass_rate": 0.50
+        },
+        {
+          "pool": "smoltalk_explore_rewriting_train",
+          "weight": 0.14,
+          "format": "messages",
+          "messages_col": "messages",
+          "attach_default_tools": true,
+          "exclude_tool_triggers": true,
+          "est_pass_rate": 0.70
+        },
+        {
+          "builtin": "builtin://tool_sft_negative",
+          "weight": 0.12,
+          "format": "canonical",
+          "est_pass_rate": 0.95
+        }
+      ]
+    },
+    "sft_coding_swe": {
+      "default": [
+        {
+          "pool": "opc_sft_educational",
+          "weight": 0.22,
+          "format": "pair",
+          "input_col": "instruction",
+          "output_col": "output",
+          "is_code": true,
+          "est_pass_rate": 0.75
+        },
+        {
+          "pool": "opc_sft_evol",
+          "weight": 0.20,
+          "format": "pair",
+          "input_col": "instruction",
+          "output_col": "output",
+          "is_code": true,
+          "est_pass_rate": 0.75
+        },
+        {
+          "pool": "opc_sft_package",
+          "weight": 0.18,
+          "format": "pair",
+          "input_col": "instruction",
+          "output_col": "output",
+          "is_code": true,
+          "est_pass_rate": 0.75
+        },
+        {
+          "pool": "smoltalk2_openthoughts3_no_think_code",
+          "weight": 0.40,
+          "format": "messages",
+          "messages_col": "messages",
+          "require_code_block": true,
+          "is_code": true,
+          "est_pass_rate": 0.80
+        }
+      ]
+    },
+    "sft_math_stem": {
+      "default": [
+        {
+          "pool": "smoltalk2_openthoughts3_no_think_math",
+          "weight": 0.25,
+          "format": "messages",
+          "messages_col": "messages",
+          "est_pass_rate": 0.85
+        },
+        {
+          "pool": "smoltalk2_mixture_science_no_think",
+          "weight": 0.20,
+          "format": "messages",
+          "messages_col": "messages",
+          "est_pass_rate": 0.80
+        },
+        {
+          "pool": "smoltalk2_table_gpt_think",
+          "weight": 0.15,
+          "format": "messages",
+          "messages_col": "messages",
+          "min_reply_chars": 8,
+          "est_pass_rate": 0.70
+        },
+        {
+          "pool": "smoltalk_numina_cot_train",
+          "weight": 0.25,
+          "format": "messages",
+          "messages_col": "messages",
+          "min_reply_chars": 16,
+          "est_pass_rate": 0.75
+        },
+        {
+          "pool": "smoltalk_metamathqa_train",
+          "weight": 0.15,
+          "format": "messages",
+          "messages_col": "messages",
+          "min_reply_chars": 16,
+          "est_pass_rate": 0.80
+        }
+      ]
+    }
+  },
+  "max_epochs_by_scale": {
+    "tiny": {
+      "pretrain_web": 1.0,
+      "pretrain_id_prose": 1.0,
+      "pretrain_code": 1.0,
+      "pretrain_math": 1.0,
+      "pretrain_textbooks_wiki_qa": 1.0,
+      "midtrain_web": 1.0,
+      "midtrain_id_prose": 1.0,
+      "midtrain_code": 1.0,
+      "midtrain_math": 1.0,
+      "midtrain_textbooks_wiki_qa": 1.0,
+      "midtrain_annealing_longctx": 1.0,
+      "sft_general_qa": 1.0,
+      "sft_tool_positive": 1.0,
+      "sft_tool_negative": 1.0,
+      "sft_coding_swe": 1.0,
+      "sft_math_stem": 1.0
+    },
+    "1b": {
+      "pretrain_web": 1.0,
+      "pretrain_id_prose": 1.5,
+      "pretrain_code": 1.0,
+      "pretrain_math": 1.0,
+      "pretrain_textbooks_wiki_qa": 1.0,
+      "midtrain_web": 1.0,
+      "midtrain_id_prose": 1.5,
+      "midtrain_code": 1.0,
+      "midtrain_math": 1.0,
+      "midtrain_textbooks_wiki_qa": 1.0,
+      "midtrain_annealing_longctx": 1.0,
+      "sft_general_qa": 1.5,
+      "sft_tool_positive": 2.0,
+      "sft_tool_negative": 2.0,
+      "sft_coding_swe": 1.5,
+      "sft_math_stem": 1.5
+    },
+    "1b-moe": {
+      "pretrain_web": 1.0,
+      "pretrain_id_prose": 1.5,
+      "pretrain_code": 1.0,
+      "pretrain_math": 1.0,
+      "pretrain_textbooks_wiki_qa": 1.0,
+      "midtrain_web": 1.0,
+      "midtrain_id_prose": 1.5,
+      "midtrain_code": 1.0,
+      "midtrain_math": 1.0,
+      "midtrain_textbooks_wiki_qa": 1.0,
+      "midtrain_annealing_longctx": 1.0,
+      "sft_general_qa": 1.5,
+      "sft_tool_positive": 2.0,
+      "sft_tool_negative": 2.0,
+      "sft_coding_swe": 1.5,
+      "sft_math_stem": 1.5
+    },
+    "3b": {
+      "pretrain_web": 1.0,
+      "pretrain_id_prose": 2.0,
+      "pretrain_code": 1.5,
+      "pretrain_math": 1.5,
+      "pretrain_textbooks_wiki_qa": 1.5,
+      "midtrain_web": 1.0,
+      "midtrain_id_prose": 2.0,
+      "midtrain_code": 1.5,
+      "midtrain_math": 1.5,
+      "midtrain_textbooks_wiki_qa": 1.5,
+      "midtrain_annealing_longctx": 1.5,
+      "sft_general_qa": 2.0,
+      "sft_tool_positive": 3.0,
+      "sft_tool_negative": 3.0,
+      "sft_coding_swe": 2.0,
+      "sft_math_stem": 2.0
+    },
+    "3b-moe": {
+      "pretrain_web": 1.0,
+      "pretrain_id_prose": 2.0,
+      "pretrain_code": 1.5,
+      "pretrain_math": 1.5,
+      "pretrain_textbooks_wiki_qa": 1.5,
+      "midtrain_web": 1.0,
+      "midtrain_id_prose": 2.0,
+      "midtrain_code": 1.5,
+      "midtrain_math": 1.5,
+      "midtrain_textbooks_wiki_qa": 1.5,
+      "midtrain_annealing_longctx": 1.5,
+      "sft_general_qa": 2.0,
+      "sft_tool_positive": 3.0,
+      "sft_tool_negative": 3.0,
+      "sft_coding_swe": 2.0,
+      "sft_math_stem": 2.0
+    },
+    "7b": {
+      "pretrain_web": 1.5,
+      "pretrain_id_prose": 3.0,
+      "pretrain_code": 2.0,
+      "pretrain_math": 2.0,
+      "pretrain_textbooks_wiki_qa": 2.0,
+      "midtrain_web": 1.5,
+      "midtrain_id_prose": 3.0,
+      "midtrain_code": 2.0,
+      "midtrain_math": 2.0,
+      "midtrain_textbooks_wiki_qa": 2.0,
+      "midtrain_annealing_longctx": 2.0,
+      "sft_general_qa": 3.0,
+      "sft_tool_positive": 4.0,
+      "sft_tool_negative": 4.0,
+      "sft_coding_swe": 3.0,
+      "sft_math_stem": 3.0
+    },
+    "8b-moe": {
+      "pretrain_web": 1.5,
+      "pretrain_id_prose": 3.0,
+      "pretrain_code": 2.0,
+      "pretrain_math": 2.0,
+      "pretrain_textbooks_wiki_qa": 2.0,
+      "midtrain_web": 1.5,
+      "midtrain_id_prose": 3.0,
+      "midtrain_code": 2.0,
+      "midtrain_math": 2.0,
+      "midtrain_textbooks_wiki_qa": 2.0,
+      "midtrain_annealing_longctx": 2.0,
+      "sft_general_qa": 3.0,
+      "sft_tool_positive": 4.0,
+      "sft_tool_negative": 4.0,
+      "sft_coding_swe": 3.0,
+      "sft_math_stem": 3.0
+    },
+    "14b": {
+      "pretrain_web": 2.0,
+      "pretrain_id_prose": 4.0,
+      "pretrain_code": 3.0,
+      "pretrain_math": 3.0,
+      "pretrain_textbooks_wiki_qa": 3.0,
+      "midtrain_web": 2.0,
+      "midtrain_id_prose": 4.0,
+      "midtrain_code": 3.0,
+      "midtrain_math": 3.0,
+      "midtrain_textbooks_wiki_qa": 3.0,
+      "midtrain_annealing_longctx": 3.0,
+      "sft_general_qa": 4.0,
+      "sft_tool_positive": 5.0,
+      "sft_tool_negative": 5.0,
+      "sft_coding_swe": 4.0,
+      "sft_math_stem": 4.0
+    }
+  }
+}

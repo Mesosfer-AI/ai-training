@@ -1,0 +1,37 @@
+{
+  "stage": "pretrain",
+  "name": "val_pretrain_en_id",
+  "seed": 42,
+  "sources": [
+    {
+      "source_id": "pretrain_web",
+      "path": "data/val/pretrain/web/*.parquet",
+      "weight": 0.30,
+      "is_code": false
+    },
+    {
+      "source_id": "pretrain_id_prose",
+      "path": "data/val/pretrain/id_prose/*.parquet",
+      "weight": 0.20,
+      "is_code": false
+    },
+    {
+      "source_id": "pretrain_code",
+      "path": "data/val/pretrain/code/*.parquet",
+      "weight": 0.25,
+      "is_code": true
+    },
+    {
+      "source_id": "pretrain_math",
+      "path": "data/val/pretrain/math/*.parquet",
+      "weight": 0.13,
+      "is_code": false
+    },
+    {
+      "source_id": "pretrain_textbooks_wiki_qa",
+      "path": "data/val/pretrain/textbooks_wiki_qa/*.parquet",
+      "weight": 0.12,
+      "is_code": false
+    }
+  ]
+}

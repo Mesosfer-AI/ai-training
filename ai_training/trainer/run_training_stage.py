@@ -15,6 +15,7 @@ from ai_training.eval.prepare_val_state import prepare_val_state
 from ai_training.model.llm_model import FireLLM
 from ai_training.trainer.build_stage_batches import build_stage_batches
 from ai_training.trainer.emit_progress_log import emit_progress_log
+from ai_training.trainer.pull_token_batches import pull_token_batches
 from ai_training.trainer.run_train_step import run_train_step
 from ai_training.trainer.setup_train_runtime import setup_train_runtime
 from ai_training.types.model_config import ModelConfig
@@ -47,28 +48,6 @@ def run_training_stage(
         train_cfg.micro_batch_size, train_cfg.fim_prob, cursor_state, seed=train_cfg.seed,
     )
     max_steps, max_tokens = train_cfg.max_steps, train_cfg.max_tokens
-    micro_tokens = train_cfg.micro_batch_size * train_cfg.seq_len
-
-    def compute_n_micro(cur_step: int, cur_tokens: int) -> int:
-        if max_steps is not None and max_tokens is not None:
-            rem_steps = max(max_steps - cur_step, 1)
-            rem_tokens = max(max_tokens - cur_tokens, micro_tokens)
-            raw_target = min(train_cfg.global_batch_tokens, max(micro_tokens, rem_tokens // rem_steps))
-        elif max_tokens is not None:
-            rem_tokens = max(max_tokens - cur_tokens, micro_tokens)
-            raw_target = min(train_cfg.global_batch_tokens, rem_tokens)
-        else:
-            raw_target = max(train_cfg.global_batch_tokens, micro_tokens)
-        return max(raw_target // micro_tokens, 1)
-
-    def pull_batches(count: int) -> list[tuple[list[list[int]], list[list[int]]]]:
-        pulled: list[tuple[list[list[int]], list[list[int]]]] = []
-        for _ in range(count):
-            batch = next(batch_iter, None)
-            if batch is None:
-                break
-            pulled.append(batch)
-        return pulled
 
     train_loss: float | None = None
     same_resume_dir = train_cfg.resume is not None and Path(train_cfg.resume).resolve() == Path(train_cfg.output_dir).resolve()
@@ -90,13 +69,20 @@ def run_training_stage(
             emit_progress_log(log_stream, train_cfg.stage, ckpt_due, step, tokens_seen, train_loss, eval_entry)
 
     while (max_steps is None or step < max_steps) and (max_tokens is None or tokens_seen < max_tokens):
-        micro_batches = pull_batches(compute_n_micro(step, tokens_seen))
+        micro_batches, step_tokens = pull_token_batches(
+            batch_iter, step, tokens_seen, train_cfg.global_batch_tokens, max_steps, max_tokens
+        )
         if not micro_batches:
             break
-        metrics = run_train_step(runtime, micro_batches, step, total_steps, warmup_steps)
+        sched_step = (
+            step
+            if max_steps is not None
+            else min(int((tokens_seen * total_steps) // max(int(max_tokens or 1), 1)), max(total_steps - 1, 0))
+        )
+        metrics = run_train_step(runtime, micro_batches, sched_step, total_steps, warmup_steps)
         train_loss = float(metrics["loss"])
         step += 1
-        tokens_seen += sum(len(seq) for inp_rows, _ in micro_batches for seq in inp_rows)
+        tokens_seen += step_tokens
         runtime["step"], runtime["tokens_seen"] = step, tokens_seen
         at_limit = (max_steps is not None and step >= max_steps) or (max_tokens is not None and tokens_seen >= max_tokens)
         ckpt_due = at_limit or (train_cfg.save_every_steps > 0 and step % train_cfg.save_every_steps == 0)

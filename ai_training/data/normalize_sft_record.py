@@ -16,17 +16,17 @@ def normalize_sft_record(raw_record: dict[str, Any]) -> dict[str, Any]:
     def reject_constant(token: str) -> Any:
         raise ValueError(f"invalid JSON constant: {token}")
 
-    def parse_json_obj(raw_args: Any) -> Any:
-        if not isinstance(raw_args, str):
-            return raw_args
+    def parse_json_as(raw_val: Any, expected_type: type) -> Any:
+        if not isinstance(raw_val, str):
+            return raw_val
         try:
-            parsed = json.loads(raw_args, parse_constant=reject_constant)
-            if isinstance(parsed, dict):
+            parsed = json.loads(raw_val, parse_constant=reject_constant)
+            if isinstance(parsed, expected_type):
                 json.dumps(parsed, allow_nan=False)
                 return parsed
         except (ValueError, TypeError):
-            return raw_args
-        return raw_args
+            return raw_val
+        return raw_val
 
     def normalize_exchange(ex: Any) -> Any:
         if not isinstance(ex, dict):
@@ -47,7 +47,7 @@ def normalize_sft_record(raw_record: dict[str, Any]) -> dict[str, Any]:
         if isinstance(calls, list):
             for call in calls:
                 if isinstance(call, dict) and "arguments" in call:
-                    call["arguments"] = parse_json_obj(call["arguments"])
+                    call["arguments"] = parse_json_as(call["arguments"], dict)
         return ex
 
     def normalize_turn(turn: Any) -> Any:
@@ -68,6 +68,8 @@ def normalize_sft_record(raw_record: dict[str, Any]) -> dict[str, Any]:
         rec["tools"] = []
     if "turns" not in rec:
         rec["turns"] = []
+    rec["tools"] = parse_json_as(rec["tools"], list)
+    rec["turns"] = parse_json_as(rec["turns"], list)
     if isinstance(rec["turns"], list):
         rec["turns"] = [normalize_turn(turn) for turn in rec["turns"]]
     return rec

@@ -1,0 +1,43 @@
+{
+  "stage": "midtrain",
+  "name": "val_midtrain_en_id",
+  "seed": 42,
+  "sources": [
+    {
+      "source_id": "midtrain_web",
+      "path": "data/val/midtrain/web/*.parquet",
+      "weight": 0.12,
+      "is_code": false
+    },
+    {
+      "source_id": "midtrain_id_prose",
+      "path": "data/val/midtrain/id_prose/*.parquet",
+      "weight": 0.18,
+      "is_code": false
+    },
+    {
+      "source_id": "midtrain_code",
+      "path": "data/val/midtrain/code/*.parquet",
+      "weight": 0.28,
+      "is_code": true
+    },
+    {
+      "source_id": "midtrain_math",
+      "path": "data/val/midtrain/math/*.parquet",
+      "weight": 0.15,
+      "is_code": false
+    },
+    {
+      "source_id": "midtrain_textbooks_wiki_qa",
+      "path": "data/val/midtrain/textbooks_wiki_qa/*.parquet",
+      "weight": 0.09,
+      "is_code": false
+    },
+    {
+      "source_id": "midtrain_annealing_longctx",
+      "path": "data/val/midtrain/annealing_longctx/*.parquet",
+      "weight": 0.18,
+      "is_code": false
+    }
+  ]
+}

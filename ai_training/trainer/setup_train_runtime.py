@@ -77,12 +77,13 @@ def setup_train_runtime(
     scaler = fire.amp.DynamicScaler(model, init_scale=256.0, enabled=(act_dtype == "f16"))
 
     if train_cfg.max_steps is not None:
-        total_steps = max(int(train_cfg.max_steps), 1)
+        computed_total_steps = max(int(train_cfg.max_steps), 1)
     elif train_cfg.max_tokens is not None:
-        total_steps = max(math.ceil(train_cfg.max_tokens / max(train_cfg.global_batch_tokens, 1)), 1)
+        computed_total_steps = max(math.ceil(train_cfg.max_tokens / max(train_cfg.global_batch_tokens, 1)), 1)
     else:
-        total_steps = 1
-    warmup_steps = min(max(int(round(total_steps * train_cfg.warmup_ratio)), 0), total_steps)
+        computed_total_steps = 1
+    computed_warmup_steps = min(max(int(round(computed_total_steps * train_cfg.warmup_ratio)), 0), computed_total_steps)
+    total_steps, warmup_steps = computed_total_steps, computed_warmup_steps
     step, tokens_seen = 0, 0
     cursor_state: dict[str, object] = {}
 
@@ -90,15 +91,25 @@ def setup_train_runtime(
         load_safetensors_model(model, train_cfg.init_from, target_dtype="f32")
     elif train_cfg.resume is not None:
         resumed = load_train_checkpoint(train_cfg.resume, model, adamw_opt, scaler)
-        resumed_stage = resumed["train_cfg"].get("stage")
-        if resumed_stage != train_cfg.stage:
-            raise ValueError(f"Cross-stage resume ({resumed_stage!r} -> {train_cfg.stage!r}) requires init_from")
-        step = int(resumed["step"])
-        muon_state = resumed["muon_state"]
-        warmup_steps = int(resumed["warmup_steps"])
-        total_steps = int(resumed["total_steps"])
-        tokens_seen = int(resumed["tokens_seen"])
-        cursor_state = dict(resumed["cursor_state"])
+        rcfg = resumed["train_cfg"]
+        if rcfg.get("stage") != train_cfg.stage:
+            raise ValueError(f"Cross-stage resume ({rcfg.get('stage')!r} -> {train_cfg.stage!r}) requires init_from")
+        step, muon_state = int(resumed["step"]), resumed["muon_state"]
+        tokens_seen, cursor_state = int(resumed["tokens_seen"]), dict(resumed["cursor_state"])
+        prev_wr = rcfg.get("warmup_ratio")
+        same_budget = (
+            rcfg.get("max_steps") == train_cfg.max_steps
+            and rcfg.get("max_tokens") == train_cfg.max_tokens
+            and rcfg.get("global_batch_tokens") == train_cfg.global_batch_tokens
+            and isinstance(prev_wr, (int, float))
+            and not isinstance(prev_wr, bool)
+            and math.isclose(float(train_cfg.warmup_ratio), float(prev_wr), rel_tol=1e-6, abs_tol=1e-12)
+        )
+        if same_budget:
+            total_steps, warmup_steps = int(resumed["total_steps"]), int(resumed["warmup_steps"])
+        else:
+            total_steps = max(computed_total_steps, step + 1)
+            warmup_steps = min(max(int(round(total_steps * train_cfg.warmup_ratio)), 0), total_steps)
 
     return {
         "model": model, "model_cfg": model_cfg, "train_cfg": train_cfg, "device": resolved_device, "act_dtype": act_dtype,
