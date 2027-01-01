@@ -11,6 +11,7 @@ import pyarrow as pa
 from ai_training.data.adapt_sft_row import adapt_sft_row
 from ai_training.data.build_curation_plan import build_curation_plan
 from ai_training.data.commit_curation_state import commit_curation_state
+from ai_training.data.iter_id_cot_sft_records import iter_id_cot_sft_records
 from ai_training.data.iter_once_parquet_rows import iter_once_parquet_rows
 from ai_training.data.iter_prose_candidates import iter_prose_candidates
 from ai_training.data.iter_tool_sft_records import iter_tool_sft_records
@@ -58,17 +59,17 @@ def run_dataset_curation(scale: str, *, lang: str = "en_id", stages: str = "all"
 
     def make_sft_factory(sub: dict[str, Any], max_think: int) -> Callable[[int], Iterator[dict[str, object]]]:
         builtin = str(sub.get("builtin", ""))
-        if builtin.startswith("builtin://tool_sft_"):
-            tool_mode = "positive" if builtin.endswith("_positive") else "negative"
+        if builtin.startswith("builtin://tool_sft_") or builtin == "builtin://id_cot_qa":
             def stream_builtin(ep: int) -> Iterator[dict[str, object]]:
-                for rec in iter_tool_sft_records(tool_mode, seed=seed, epoch=ep):
+                src = iter_id_cot_sft_records(seed=seed, epoch=ep) if builtin == "builtin://id_cot_qa" else iter_tool_sft_records("positive" if builtin.endswith("_positive") else "negative", seed=seed, epoch=ep)
+                for rec in src:
                     adapted = adapt_sft_row(rec, sub, max_think_tokens=max_think, epoch=ep)
                     if adapted is not None:
                         yield adapted
             return stream_builtin
         shards, (req_cols, opt_cols) = list(sub["shards"]), sft_cols(sub)
         def stream_parquet(ep: int) -> Iterator[dict[str, object]]:
-            for row in iter_once_parquet_rows(shards, required_cols=req_cols, optional_cols=opt_cols, fs=fs):
+            for row in iter_once_parquet_rows(shards, required_cols=req_cols, optional_cols=opt_cols, fs=fs, shuffle_seed=seed + ep * 10007):
                 adapted = adapt_sft_row(row, sub, max_think_tokens=max_think, epoch=ep)
                 if adapted is not None:
                     yield adapted
@@ -100,7 +101,7 @@ def run_dataset_curation(scale: str, *, lang: str = "en_id", stages: str = "all"
                 factories, [float(s["norm_weight"]) for s in subs], seen_or_add=seen_or_add,
                 train_dir=train_dir, val_dir=val_dir, train_target_chars=int(dom["train_target_chars"]),
                 val_target_chars=int(dom["val_target_chars"]), max_epochs=float(dom["max_epochs"]),
-                out_schema=schema, seed=seed,
+                out_schema=schema, seed=seed, balance_by_docs=(stage == "sft"),
             )
             commit_curation_state(state_dir, stage, name, train_dir, stats, dedup_buf, completed, n_bytes=n_bytes, k=k, fingerprint=plan["fingerprint"])
             completed.add(name)

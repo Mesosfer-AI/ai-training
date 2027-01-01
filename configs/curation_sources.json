@@ -124,6 +124,18 @@
     "smoltalk_metamathqa_train": {
       "repo": "HuggingFaceTB/smoltalk",
       "spec": "hf://datasets/HuggingFaceTB/smoltalk@5feaf2fd3ffca7c237fc38d1861bc30365d48ffa/data/metamathqa-50k/train-*.parquet"
+    },
+    "smoltalk2_tulu3_if_no_think": {
+      "repo": "HuggingFaceTB/smoltalk2",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk2@fc6cc2103c066455aade5d7fbb346039ae36ca5e/SFT/tulu_3_sft_personas_instruction_following_no_think-00000-of-00001.parquet"
+    },
+    "smoltalk2_everyday_no_think": {
+      "repo": "HuggingFaceTB/smoltalk2",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk2@fc6cc2103c066455aade5d7fbb346039ae36ca5e/SFT/smoltalk_smollm3_everyday_conversations_no_think-00000-of-00001.parquet"
+    },
+    "smoltalk2_openthoughts3_think": {
+      "repo": "HuggingFaceTB/smoltalk2",
+      "spec": "hf://datasets/HuggingFaceTB/smoltalk2@fc6cc2103c066455aade5d7fbb346039ae36ca5e/SFT/OpenThoughts3_1.2M_think-0000*-of-00113.parquet"
     }
   },
   "domains": {
@@ -271,25 +283,99 @@
     "sft_general_qa": {
       "en_id": [
         {
-          "pool": "smoltalk2_openthoughts3_no_think_qa",
-          "weight": 0.26,
+          "pool": "smoltalk2_tulu3_if_no_think",
+          "weight": 0.16,
           "format": "messages",
           "messages_col": "messages",
-          "est_pass_rate": 0.85
+          "est_pass_rate": 0.75
+        },
+        {
+          "pool": "smoltalk2_everyday_no_think",
+          "weight": 0.08,
+          "format": "messages",
+          "messages_col": "messages",
+          "est_pass_rate": 0.75
+        },
+        {
+          "pool": "smoltalk2_magpie_ultra_no_think",
+          "weight": 0.12,
+          "format": "messages",
+          "messages_col": "messages",
+          "est_pass_rate": 0.75
+        },
+        {
+          "pool": "smoltalk2_openhermes_no_think",
+          "weight": 0.08,
+          "format": "messages",
+          "messages_col": "messages",
+          "min_reply_chars": 32,
+          "est_pass_rate": 0.55
+        },
+        {
+          "pool": "smoltalk2_systemchats_no_think",
+          "weight": 0.04,
+          "format": "messages",
+          "messages_col": "messages",
+          "est_pass_rate": 0.70
         },
         {
           "pool": "smoltalk2_everyday_think",
-          "weight": 0.08,
+          "weight": 0.10,
           "format": "messages",
           "messages_col": "messages",
           "est_pass_rate": 0.70
         },
         {
           "pool": "smoltalk2_multiturn_if_think",
-          "weight": 0.10,
+          "weight": 0.12,
           "format": "messages",
           "messages_col": "messages",
           "est_pass_rate": 0.25
+        },
+        {
+          "pool": "aya_collection_id_train",
+          "weight": 0.18,
+          "format": "pair",
+          "input_col": "inputs",
+          "output_col": "targets",
+          "lang_filter": "ind",
+          "min_reply_chars": 48,
+          "extract_cot": true,
+          "exclude_dataset_names": [
+            "Flan-lambada (T)",
+            "PIQA (T)",
+            "NusaX-senti-inst",
+            "PAWS-Wiki (T)",
+            "Flan-Coqa (T)",
+            "HotpotQA (T)",
+            "NQ-Open (T)",
+            "Xlel_wd-inst (T)",
+            "Xlel_wd-inst"
+          ],
+          "est_pass_rate": 0.45
+        },
+        {
+          "builtin": "builtin://id_cot_qa",
+          "weight": 0.12,
+          "format": "canonical",
+          "min_reply_chars": 48,
+          "est_pass_rate": 0.98
+        }
+      ],
+      "en_code": [
+        {
+          "pool": "smoltalk2_tulu3_if_no_think",
+          "weight": 0.24,
+          "format": "messages",
+          "messages_col": "messages",
+          "est_pass_rate": 0.75
+        },
+        {
+          "pool": "smoltalk2_everyday_no_think",
+          "weight": 0.08,
+          "format": "messages",
+          "messages_col": "messages",
+          "est_pass_rate": 0.75
         },
         {
           "pool": "smoltalk2_magpie_ultra_no_think",
@@ -300,76 +386,29 @@
         },
         {
           "pool": "smoltalk2_openhermes_no_think",
-          "weight": 0.10,
+          "weight": 0.14,
           "format": "messages",
           "messages_col": "messages",
-          "min_reply_chars": 16,
-          "est_pass_rate": 0.55
-        },
-        {
-          "pool": "smoltalk2_systemchats_no_think",
-          "weight": 0.04,
-          "format": "messages",
-          "messages_col": "messages",
-          "est_pass_rate": 0.70
-        },
-        {
-          "pool": "aya_collection_id_train",
-          "weight": 0.22,
-          "format": "pair",
-          "input_col": "inputs",
-          "output_col": "targets",
-          "lang_filter": "ind",
-          "min_reply_chars": 16,
-          "exclude_dataset_names": [
-            "Flan-lambada (T)",
-            "PIQA (T)",
-            "NusaX-senti-inst",
-            "PAWS-Wiki (T)"
-          ],
-          "est_pass_rate": 0.55
-        }
-      ],
-      "en_code": [
-        {
-          "pool": "smoltalk2_openthoughts3_no_think_qa",
-          "weight": 0.34,
-          "format": "messages",
-          "messages_col": "messages",
-          "est_pass_rate": 0.85
-        },
-        {
-          "pool": "smoltalk2_magpie_ultra_no_think",
-          "weight": 0.28,
-          "format": "messages",
-          "messages_col": "messages",
-          "est_pass_rate": 0.75
-        },
-        {
-          "pool": "smoltalk2_openhermes_no_think",
-          "weight": 0.16,
-          "format": "messages",
-          "messages_col": "messages",
-          "min_reply_chars": 16,
+          "min_reply_chars": 32,
           "est_pass_rate": 0.55
         },
         {
           "pool": "smoltalk2_everyday_think",
-          "weight": 0.08,
+          "weight": 0.10,
           "format": "messages",
           "messages_col": "messages",
           "est_pass_rate": 0.70
         },
         {
           "pool": "smoltalk2_multiturn_if_think",
-          "weight": 0.10,
+          "weight": 0.16,
           "format": "messages",
           "messages_col": "messages",
           "est_pass_rate": 0.25
         },
         {
           "pool": "smoltalk2_systemchats_no_think",
-          "weight": 0.04,
+          "weight": 0.08,
           "format": "messages",
           "messages_col": "messages",
           "est_pass_rate": 0.70
@@ -405,7 +444,7 @@
       "en_id": [
         {
           "pool": "smoltalk2_systemchats_think",
-          "weight": 0.24,
+          "weight": 0.20,
           "format": "messages",
           "messages_col": "messages",
           "attach_default_tools": true,
@@ -414,7 +453,7 @@
         },
         {
           "pool": "smoltalk2_magpie_ultra_no_think",
-          "weight": 0.26,
+          "weight": 0.22,
           "format": "messages",
           "messages_col": "messages",
           "attach_default_tools": true,
@@ -423,7 +462,7 @@
         },
         {
           "pool": "smoltalk2_openhermes_no_think",
-          "weight": 0.18,
+          "weight": 0.16,
           "format": "messages",
           "messages_col": "messages",
           "min_reply_chars": 16,
@@ -433,7 +472,7 @@
         },
         {
           "pool": "smoltalk_explore_rewriting_train",
-          "weight": 0.14,
+          "weight": 0.12,
           "format": "messages",
           "messages_col": "messages",
           "attach_default_tools": true,
@@ -447,14 +486,14 @@
           "input_col": "inputs",
           "output_col": "targets",
           "lang_filter": "ind",
-          "min_reply_chars": 16,
+          "min_reply_chars": 32,
           "attach_default_tools": true,
           "exclude_tool_triggers": true,
           "est_pass_rate": 0.003
         },
         {
           "builtin": "builtin://tool_sft_negative",
-          "weight": 0.12,
+          "weight": 0.24,
           "format": "canonical",
           "est_pass_rate": 0.95
         }
@@ -462,7 +501,7 @@
       "en_code": [
         {
           "pool": "smoltalk2_systemchats_think",
-          "weight": 0.24,
+          "weight": 0.20,
           "format": "messages",
           "messages_col": "messages",
           "attach_default_tools": true,
@@ -471,7 +510,7 @@
         },
         {
           "pool": "smoltalk2_magpie_ultra_no_think",
-          "weight": 0.32,
+          "weight": 0.28,
           "format": "messages",
           "messages_col": "messages",
           "attach_default_tools": true,
@@ -480,7 +519,7 @@
         },
         {
           "pool": "smoltalk2_openhermes_no_think",
-          "weight": 0.18,
+          "weight": 0.16,
           "format": "messages",
           "messages_col": "messages",
           "min_reply_chars": 16,
@@ -490,7 +529,7 @@
         },
         {
           "pool": "smoltalk_explore_rewriting_train",
-          "weight": 0.14,
+          "weight": 0.12,
           "format": "messages",
           "messages_col": "messages",
           "attach_default_tools": true,
@@ -499,7 +538,7 @@
         },
         {
           "builtin": "builtin://tool_sft_negative",
-          "weight": 0.12,
+          "weight": 0.24,
           "format": "canonical",
           "est_pass_rate": 0.95
         }
@@ -509,7 +548,7 @@
       "default": [
         {
           "pool": "opc_sft_educational",
-          "weight": 0.22,
+          "weight": 0.20,
           "format": "pair",
           "input_col": "instruction",
           "output_col": "output",
@@ -518,15 +557,6 @@
         },
         {
           "pool": "opc_sft_evol",
-          "weight": 0.20,
-          "format": "pair",
-          "input_col": "instruction",
-          "output_col": "output",
-          "is_code": true,
-          "est_pass_rate": 0.75
-        },
-        {
-          "pool": "opc_sft_package",
           "weight": 0.18,
           "format": "pair",
           "input_col": "instruction",
@@ -535,43 +565,68 @@
           "est_pass_rate": 0.75
         },
         {
+          "pool": "opc_sft_package",
+          "weight": 0.14,
+          "format": "pair",
+          "input_col": "instruction",
+          "output_col": "output",
+          "is_code": true,
+          "est_pass_rate": 0.75
+        },
+        {
           "pool": "smoltalk2_openthoughts3_no_think_code",
-          "weight": 0.40,
+          "weight": 0.24,
           "format": "messages",
           "messages_col": "messages",
           "require_code_block": true,
           "is_code": true,
           "est_pass_rate": 0.80
+        },
+        {
+          "pool": "smoltalk2_openthoughts3_think",
+          "weight": 0.24,
+          "format": "messages",
+          "messages_col": "messages",
+          "require_code_block": true,
+          "is_code": true,
+          "est_pass_rate": 0.35
         }
       ]
     },
     "sft_math_stem": {
       "default": [
         {
+          "pool": "smoltalk2_openthoughts3_think",
+          "weight": 0.32,
+          "format": "messages",
+          "messages_col": "messages",
+          "est_pass_rate": 0.45
+        },
+        {
+          "pool": "smoltalk2_table_gpt_think",
+          "weight": 0.13,
+          "format": "messages",
+          "messages_col": "messages",
+          "min_reply_chars": 16,
+          "est_pass_rate": 0.70
+        },
+        {
           "pool": "smoltalk2_openthoughts3_no_think_math",
-          "weight": 0.25,
+          "weight": 0.20,
           "format": "messages",
           "messages_col": "messages",
           "est_pass_rate": 0.85
         },
         {
           "pool": "smoltalk2_mixture_science_no_think",
-          "weight": 0.20,
+          "weight": 0.15,
           "format": "messages",
           "messages_col": "messages",
           "est_pass_rate": 0.80
         },
         {
-          "pool": "smoltalk2_table_gpt_think",
-          "weight": 0.15,
-          "format": "messages",
-          "messages_col": "messages",
-          "min_reply_chars": 8,
-          "est_pass_rate": 0.70
-        },
-        {
           "pool": "smoltalk_numina_cot_train",
-          "weight": 0.25,
+          "weight": 0.12,
           "format": "messages",
           "messages_col": "messages",
           "min_reply_chars": 16,
@@ -579,7 +634,7 @@
         },
         {
           "pool": "smoltalk_metamathqa_train",
-          "weight": 0.15,
+          "weight": 0.08,
           "format": "messages",
           "messages_col": "messages",
           "min_reply_chars": 16,

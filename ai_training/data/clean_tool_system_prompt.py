@@ -10,6 +10,7 @@ XML_TOOL_BLOCK_RE = re.compile(
     re.DOTALL | re.IGNORECASE,
 )
 MULTI_NEWLINE_RE = re.compile(r"\n{3,}")
+THINK_DIRECTIVE_RE = re.compile(r"(?:^|[ \t]+)/(?:no_)?think(?=[ \t]|$)", re.IGNORECASE)
 DROP_LINE_MARKERS: tuple[str, ...] = (
     "<tool_call>",
     "</tool_call>",
@@ -39,10 +40,14 @@ def clean_tool_system_prompt(sys_text: str) -> str:
     kept: list[str] = []
     for line in stripped.splitlines():
         normalized = line.strip().lower()
-        if normalized in DROP_EXACT_LINES:
+        if not normalized:
+            kept.append("")
             continue
-        if any(marker in normalized for marker in DROP_LINE_MARKERS):
+        if normalized in DROP_EXACT_LINES or any(marker in normalized for marker in DROP_LINE_MARKERS):
             continue
-        kept.append("" if not normalized else line)
+        cleaned_line = THINK_DIRECTIVE_RE.sub("", line).strip() if THINK_DIRECTIVE_RE.search(line) else line
+        if not cleaned_line:
+            continue
+        kept.append(cleaned_line)
     cleaned = MULTI_NEWLINE_RE.sub("\n\n", "\n".join(kept)).strip()
     return cleaned if cleaned else DEFAULT_SYSTEM_PROMPT

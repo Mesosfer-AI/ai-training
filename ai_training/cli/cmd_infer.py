@@ -54,6 +54,7 @@ def cmd_infer(args: argparse.Namespace) -> int:
         tools_enabled=bool(args.tools), temperature=float(temperature), top_k=int(top_k),
         top_p=float(top_p), repetition_penalty=float(rep_pen),
         frequency_penalty=float(freq_pen), max_think_tokens=eff_max_think,
+        no_repeat_ngram_size=4,
     )
     print(json.dumps(result, sort_keys=True))
     return 0

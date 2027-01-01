@@ -4,17 +4,17 @@ from __future__ import annotations
 import copy, hashlib, json, re, unicodedata
 from typing import Any
 from ai_training.data.adapt_tool_trace_row import adapt_tool_trace_row
+from ai_training.data.clean_tool_system_prompt import clean_tool_system_prompt
 from ai_training.data.filter_clean_text import filter_clean_text
 from ai_training.data.normalize_sft_record import normalize_sft_record
 from ai_training.data.validate_sft_record import validate_sft_record
 from ai_training.sandbox.dispatch_tool_call import DEFAULT_TOOLS
 from ai_training.sandbox.lookup_fixture import FIXTURES
 
-BAD_SPLITS = frozenset({"test", "val", "validation", "dev", "eval", "benchmark"})
-THINK_RE = re.compile(r"<think>(.*?)</think>", re.DOTALL)
+BAD_SPLITS, THINK_RE = frozenset({"test", "val", "validation", "dev", "eval", "benchmark"}), re.compile(r"<think>(.*?)</think>", re.DOTALL)
+COT_SPLIT_RE = re.compile(r"^(.{32,}?)\s+(?:Jadi,\s*jawabannya(?:\s+adalah)?|Jawabannya\s+adalah|Jawaban\s+akhir\s*:|Jawabannya\s*:)\s*(\S.*)$", re.IGNORECASE | re.DOTALL)
 TRIGGER_WORDS = ("weather", "cuaca", "temperature", "suhu", "forecast", "prakiraan", "calculator", "kalkulator", "calculate", "compute", "hitung", "lookup_fixture", "documentation", "dokumentasi", *(k for t in FIXTURES.values() for k in t))
 TRIGGER_RE = re.compile(r"(?:\b(?:" + "|".join(re.escape(w) for w in TRIGGER_WORDS) + r")\b|\b\d+\s*[+\-*/^]\s*\d+\b)", re.IGNORECASE)
-
 
 def adapt_sft_row(row: dict[str, object], spec: dict[str, object], *, max_think_tokens: int = 1024, epoch: int = 0) -> dict[str, object] | None:
     if not isinstance(row, dict) or not isinstance(spec, dict):
@@ -33,6 +33,8 @@ def adapt_sft_row(row: dict[str, object], spec: dict[str, object], *, max_think_
         if not isinstance(inp, str) or not isinstance(out, str) or not inp.strip():
             return None
         ok, think, reply = split_think(out)
+        if ok and reply and not think and spec.get("extract_cot") and (m := COT_SPLIT_RE.match(reply)) is not None:
+            think = m.group(1).strip()
         return {"mode": "think" if think else "no_think", "system": "", "tools": [], "turns": [{"user": inp.strip(), "tool_exchanges": [], "final_think": think, "reply": reply}]} if (ok and reply) else None
     def parse_messages() -> dict[str, object] | None:
         msgs = row.get(str(spec.get("messages_col", "messages")))
@@ -107,8 +109,7 @@ def adapt_sft_row(row: dict[str, object], spec: dict[str, object], *, max_think_
     route_group = rec.pop("_route_group", None)
     rec["tools"] = copy.deepcopy(DEFAULT_TOOLS) if spec.get("attach_default_tools") else rec.get("tools", [])
     norm = normalize_sft_record(rec)
-    if isinstance(norm.get("system"), str) and not norm["system"].strip():
-        norm["system"] = "You are a helpful assistant."
+    norm["system"] = clean_tool_system_prompt(norm.get("system", ""))
     if (res := clean_and_trim(norm, fmt)) is None:
         return None
     turns_json = json.dumps(res[0], ensure_ascii=False, allow_nan=False)

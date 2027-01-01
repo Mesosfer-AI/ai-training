@@ -2,14 +2,9 @@
 
 from __future__ import annotations
 
-import http.client
-import importlib
-import math
-import time
+import hashlib, http.client, importlib, math, random, time
 from collections.abc import Iterator
-
-import pyarrow as pa
-import pyarrow.parquet as pq
+import pyarrow as pa, pyarrow.parquet as pq
 
 RETRYABLE_HTTP_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
 PERMANENT_EXC_TYPES = (FileNotFoundError, PermissionError, IsADirectoryError, NotADirectoryError, ValueError, TypeError, pa.ArrowInvalid, pa.ArrowKeyError, pa.ArrowTypeError, pa.ArrowNotImplementedError)
@@ -18,12 +13,13 @@ OPT_TRANSPORT_SPECS = (
     ("httpx2", "TransportError"), ("httpcore2", "ProtocolError"), ("httpcore2", "NetworkError"), ("httpcore2", "TimeoutException"),
 )
 
-
-def iter_once_parquet_rows(shards: list[str], *, required_cols: tuple[str, ...], optional_cols: tuple[str, ...] = (), fs: object | None = None, max_retries: int = 5, retry_base_sec: float = 0.5) -> Iterator[dict[str, object]]:
+def iter_once_parquet_rows(shards: list[str], *, required_cols: tuple[str, ...], optional_cols: tuple[str, ...] = (), fs: object | None = None, max_retries: int = 5, retry_base_sec: float = 0.5, shuffle_seed: int | None = None) -> Iterator[dict[str, object]]:
     if isinstance(max_retries, bool) or not isinstance(max_retries, int) or max_retries < 0:
         raise ValueError("max_retries must be a non-negative int")
     if isinstance(retry_base_sec, bool) or not isinstance(retry_base_sec, (int, float)) or not math.isfinite(retry_base_sec) or retry_base_sec < 0.0:
         raise ValueError("retry_base_sec must be a finite non-negative number")
+    if shuffle_seed is not None and (isinstance(shuffle_seed, bool) or not isinstance(shuffle_seed, int)):
+        raise ValueError("shuffle_seed must be None or an int")
 
     def load_opt_transport() -> tuple[type[BaseException], ...]:
         found: list[type[BaseException]] = []
@@ -90,8 +86,11 @@ def iter_once_parquet_rows(shards: list[str], *, required_cols: tuple[str, ...],
             if not (set(required_cols) <= avail):
                 raise ValueError(f"Missing required columns {sorted(set(required_cols) - avail)} in {shard}")
             cols = list(dict.fromkeys([*required_cols, *(c for c in optional_cols if c in avail)]))
-            while state["rg"] < pf.num_row_groups:
-                for row in iter_rg(pf, state["rg"], cols, state["row"]):
+            rgs = list(range(pf.num_row_groups))
+            if shuffle_seed is not None and len(rgs) > 1:
+                random.Random(shuffle_seed ^ int.from_bytes(hashlib.blake2b(shard.encode("utf-8"), digest_size=8).digest(), "little")).shuffle(rgs)
+            while state["rg"] < len(rgs):
+                for row in iter_rg(pf, rgs[state["rg"]], cols, state["row"]):
                     state["row"], state["attempt"] = state["row"] + 1, 0
                     yield row
                 state["rg"], state["row"], state["attempt"] = state["rg"] + 1, 0, 0

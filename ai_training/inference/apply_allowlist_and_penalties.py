@@ -23,6 +23,8 @@ def apply_allowlist_and_penalties(
     max_parallel_calls: int = 8,
     frequency_penalty: float = 0.0,
     tool_budget_exhausted: bool = False,
+    min_think_unmet: bool = False,
+    no_repeat_ngram_size: int = 0,
 ) -> fire.Tensor:
     if logits_f32.ndim != 1:
         raise ValueError(f"logits_f32 must be 1D [V], got shape {tuple(logits_f32.shape)}")
@@ -38,11 +40,13 @@ def apply_allowlist_and_penalties(
         raise ValueError(f"frequency_penalty must be finite and >= 0, got {frequency_penalty!r}")
     if isinstance(calls_in_turn, bool) or calls_in_turn < 0 or isinstance(max_parallel_calls, bool) or max_parallel_calls < 1:
         raise ValueError("calls_in_turn must be >= 0 and max_parallel_calls >= 1")
+    if isinstance(no_repeat_ngram_size, bool) or not isinstance(no_repeat_ngram_size, int) or no_repeat_ngram_size < 0 or no_repeat_ngram_size == 1:
+        raise ValueError(f"no_repeat_ngram_size must be 0 or an int >= 2, got {no_repeat_ngram_size!r}")
 
     can_tool = bool(tools_enabled) and calls_in_turn < max_parallel_calls and (not tool_budget_exhausted)
     if fsm_state == "IN_THINK":
         allow_content = (not think_budget_exhausted) and (not no_think)
-        allowed_special: tuple[int, ...] = (tok_table.think_end_id,)
+        allowed_special: tuple[int, ...] = () if (allow_content and min_think_unmet) else (tok_table.think_end_id,)
     elif fsm_state == "POST_THINK":
         allow_content = True
         allowed_special = (tok_table.tool_start_id,) if can_tool else ()
@@ -77,6 +81,25 @@ def apply_allowlist_and_penalties(
         for tid, cnt in counts.items():
             sub_vals[tid] = float(presence_penalty) + float(cnt) * float(frequency_penalty)
         out = out - fire.tensor(sub_vals, dtype="f32", device=dev)
+
+    def banned_ngram_mask() -> fire.Tensor | None:
+        if no_repeat_ngram_size < 2 or not allow_content or fsm_state in ("IN_TOOL", "AFTER_TOOL_END"):
+            return None
+        seq = [int(t) for t in generated_ids if tok_table.content_min_id <= int(t) < vocab_size]
+        if len(seq) < no_repeat_ngram_size:
+            return None
+        n = no_repeat_ngram_size
+        pfx = tuple(seq[-(n - 1) :])
+        banned = {seq[i + n - 1] for i in range(len(seq) - n + 1) if tuple(seq[i : i + n - 1]) == pfx}
+        if not banned or len(banned) >= vocab_size - tok_table.content_min_id:
+            return None
+        ban_vals = [False] * vocab_size
+        for tid in banned:
+            ban_vals[tid] = True
+        return fire.tensor(ban_vals, dtype="bool", device=dev)
+
+    if (ban_mask := banned_ngram_mask()) is not None:
+        out = fire.where(ban_mask, fire.full_like(out, float("-inf")), out)
 
     allow = (ids >= tok_table.content_min_id) if allow_content else fire.zeros((vocab_size,), dtype="bool", device=dev)
     for sid in allowed_special:

@@ -89,7 +89,7 @@ def adapt_tool_trace_row(row: dict[str, object]) -> dict[str, object] | None:
             return False
         st["outs"].extend(obs)
         if len(st["outs"]) == len(st["calls"]):
-            outs = [({"id": c["id"], "name": c["name"], "error": str(p["error"])} if (ok_j and isinstance(p, dict) and "error" in p and "result" not in p) else {"id": c["id"], "name": c["name"], "result": p if ok_j else o}) for c, o in zip(st["calls"], st["outs"]) for ok_j, p in (parse_obj(o, False),)]
+            outs = [({"id": c["id"], "name": c["name"], "status": "error", "error": str(p["error"])} if (ok_j and isinstance(p, dict) and "error" in p and "result" not in p) else {"id": c["id"], "name": c["name"], "status": "ok", "result": p if ok_j else o}) for c, o in zip(st["calls"], st["outs"]) for ok_j, p in (parse_obj(o, False),)]
             st["ex"].append({"think": st["think"], "tool_calls": st["calls"], "outputs": outs})
             st["calls"], st["outs"], st["think"] = [], [], ""
         return True

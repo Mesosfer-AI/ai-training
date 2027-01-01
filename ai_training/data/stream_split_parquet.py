@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import math
-import os
-import random
+import math, os, random
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -12,7 +10,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 
-def stream_split_parquet(sub_factories: list[Callable[[int], Iterator[dict[str, object]]]], weights: list[float], *, seen_or_add: Callable[[bytes], bool], train_dir: Path, val_dir: Path, train_target_chars: int, val_target_chars: int, max_epochs: float, out_schema: pa.Schema, seed: int = 42) -> dict[str, object]:
+def stream_split_parquet(sub_factories: list[Callable[[int], Iterator[dict[str, object]]]], weights: list[float], *, seen_or_add: Callable[[bytes], bool], train_dir: Path, val_dir: Path, train_target_chars: int, val_target_chars: int, max_epochs: float, out_schema: pa.Schema, seed: int = 42, balance_by_docs: bool = False) -> dict[str, object]:
     if not sub_factories or len(sub_factories) != len(weights):
         raise ValueError("sub_factories and weights must have equal non-zero length")
     if any(isinstance(w, bool) or not isinstance(w, (int, float)) or not math.isfinite(w) or w <= 0.0 for w in weights):
@@ -23,6 +21,8 @@ def stream_split_parquet(sub_factories: list[Callable[[int], Iterator[dict[str, 
         raise ValueError("max_epochs must be a finite number >= 1.0")
     if isinstance(seed, bool) or not isinstance(seed, int) or not isinstance(out_schema, pa.Schema):
         raise ValueError("seed must be an int and out_schema must be a pyarrow.Schema")
+    if not isinstance(balance_by_docs, bool):
+        raise ValueError("balance_by_docs must be a bool")
     train_path, val_path = Path(train_dir), Path(val_dir)
     if train_path.resolve() == val_path.resolve():
         raise ValueError("train_dir and val_dir must be distinct directories")
@@ -86,7 +86,7 @@ def stream_split_parquet(sub_factories: list[Callable[[int], Iterator[dict[str, 
         for factory in sub_factories:
             iters.append(factory(0))
         while active and (int(train_st["chars"]) < train_target_chars or int(val_st["chars"]) < val_target_chars):
-            idx = min(active, key=lambda i: sub_chars[i] / norm_weights[i])
+            idx = min(active, key=lambda i: (sub_docs[i] if balance_by_docs else sub_chars[i]) / norm_weights[i])
             ok, item = pull_next(idx)
             if not ok or item is None:
                 continue
