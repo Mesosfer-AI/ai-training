@@ -1,10 +1,8 @@
 """Adapt heterogeneous SFT dataset rows into validated flat Arrow rows with dedup and routing hashes."""
 
 from __future__ import annotations
-
 import copy, hashlib, json, re, unicodedata
 from typing import Any
-
 from ai_training.data.adapt_tool_trace_row import adapt_tool_trace_row
 from ai_training.data.filter_clean_text import filter_clean_text
 from ai_training.data.normalize_sft_record import normalize_sft_record
@@ -25,7 +23,6 @@ def adapt_sft_row(row: dict[str, object], spec: dict[str, object], *, max_think_
     raw_min = spec.get("min_reply_chars", 1 if fmt == "tool_trace" else 32)
     if any(isinstance(v, bool) or not isinstance(v, int) for v in (epoch, max_think_tokens, raw_min)) or epoch < 0 or max_think_tokens < 1 or raw_min < 1:
         raise ValueError("epoch >= 0, max_think_tokens >= 1, and min_reply_chars >= 1 required")
-
     def split_think(text: str) -> tuple[bool, str, str]:
         thinks, rest = [m.strip() for m in THINK_RE.findall(text) if m.strip()], THINK_RE.sub("", text)
         return (False, "", "") if ("<think>" in rest or "</think>" in rest) else (True, "\n".join(thinks), rest.strip())
@@ -110,6 +107,8 @@ def adapt_sft_row(row: dict[str, object], spec: dict[str, object], *, max_think_
     route_group = rec.pop("_route_group", None)
     rec["tools"] = copy.deepcopy(DEFAULT_TOOLS) if spec.get("attach_default_tools") else rec.get("tools", [])
     norm = normalize_sft_record(rec)
+    if isinstance(norm.get("system"), str) and not norm["system"].strip():
+        norm["system"] = "You are a helpful assistant."
     if (res := clean_and_trim(norm, fmt)) is None:
         return None
     turns_json = json.dumps(res[0], ensure_ascii=False, allow_nan=False)

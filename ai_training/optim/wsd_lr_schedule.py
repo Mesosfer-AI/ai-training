@@ -26,6 +26,13 @@ def wsd_lr_schedule(
     if stage == "pretrain":
         return float(peak_lr)
 
-    decay_steps = max(total_steps - warmup_steps, 1)
-    progress = min(max(float(step - warmup_steps) / float(decay_steps), 0.0), 1.0)
+    rem_steps = max(total_steps - warmup_steps, 0)
+    stable_steps = int(rem_steps * 0.20) if stage == "sft" else 0
+    decay_start = warmup_steps + stable_steps
+    if step < decay_start:
+        return float(peak_lr)
+    if step >= total_steps:
+        return 0.0
+    decay_steps = max(total_steps - decay_start, 1)
+    progress = min(max(float(step - decay_start) / float(decay_steps), 0.0), 1.0)
     return float(peak_lr) * (1.0 - math.sqrt(progress))

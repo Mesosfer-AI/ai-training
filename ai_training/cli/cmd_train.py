@@ -14,7 +14,7 @@ from ai_training.types.train_config import TrainConfig
 STAGE_DEFAULTS: dict[str, dict[str, float | int]] = {
     "pretrain": {"seq_len": 4096, "muon_lr": 1e-3, "adamw_lr": 3e-4, "warmup_ratio": 0.02, "fim_prob": 0.4},
     "midtrain": {"seq_len": 8192, "muon_lr": 1e-3, "adamw_lr": 3e-4, "warmup_ratio": 0.02, "fim_prob": 0.15},
-    "sft": {"seq_len": 8192, "muon_lr": 3e-5, "adamw_lr": 2e-5, "warmup_ratio": 0.05, "fim_prob": 0.0},
+    "sft": {"seq_len": 8192, "muon_lr": 8e-5, "adamw_lr": 6e-5, "warmup_ratio": 0.05, "fim_prob": 0.0},
 }
 
 
@@ -36,7 +36,8 @@ def cmd_train(args: argparse.Namespace) -> int:
     model_cfg = get_scale_preset(args.scale)
     budget = get_scale_data_budget(args.scale)
     grad_ckpt = (seq_len >= 8192) if args.grad_checkpointing is None else bool(args.grad_checkpointing)
-    global_batch_tokens = max(budget["global_batch_tokens"], seq_len)
+    raw_gbs = budget["sft_global_batch_tokens" if args.stage == "sft" else "global_batch_tokens"]
+    global_batch_tokens = max(raw_gbs, seq_len)
     if micro_bs * seq_len > global_batch_tokens:
         raise ValueError(f"--micro-batch-size * --seq-len ({micro_bs * seq_len}) exceeds global_batch_tokens ({global_batch_tokens})")
 

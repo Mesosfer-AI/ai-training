@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import unicodedata
 from collections.abc import Iterator
 
 from ai_training.data.filter_clean_text import filter_clean_text
 from ai_training.data.iter_once_parquet_rows import iter_once_parquet_rows
+
+THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
 
 
 def iter_prose_candidates(
@@ -58,13 +61,25 @@ def iter_prose_candidates(
         if not isinstance(msgs, list):
             return None
         parts: list[str] = []
+        has_assistant = False
         for msg in msgs:
-            if not isinstance(msg, dict) or msg.get("role") == "system":
+            if not isinstance(msg, dict):
+                continue
+            role = str(msg.get("role", "")).strip().lower()
+            if role == "system":
                 continue
             content = msg.get("content")
-            if isinstance(content, str) and content:
-                parts.append(content.replace("<think>", "\n\n").replace("</think>", "\n\n"))
-        return "\n\n".join(parts) if parts else None
+            if not isinstance(content, str):
+                continue
+            cleaned = THINK_BLOCK_RE.sub("", content)
+            low = cleaned.lower()
+            if "<think" in low or "</think" in low:
+                return None
+            cleaned = cleaned.strip()
+            if cleaned:
+                has_assistant = has_assistant or (role == "assistant")
+                parts.append(cleaned)
+        return "\n\n".join(parts) if (parts and has_assistant) else None
 
     def stream() -> Iterator[dict[str, object]]:
         for row in iter_once_parquet_rows(shards, required_cols=required_cols, fs=fs):

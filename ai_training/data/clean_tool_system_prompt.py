@@ -1,0 +1,46 @@
+"""Strip raw XML tool schemas and tool-call tag instructions from upstream SFT system prompts."""
+
+from __future__ import annotations
+
+import re
+
+DEFAULT_SYSTEM_PROMPT = "You are a helpful assistant."
+XML_TOOL_BLOCK_RE = re.compile(
+    r"<(tools|tool_call|tool_response)>.*?</\1>",
+    re.DOTALL | re.IGNORECASE,
+)
+MULTI_NEWLINE_RE = re.compile(r"\n{3,}")
+DROP_LINE_MARKERS: tuple[str, ...] = (
+    "<tool_call>",
+    "</tool_call>",
+    "<tool_response>",
+    "</tool_response>",
+    "<tools>",
+    "</tools>",
+    "xml_tools",
+    "function calling ai model",
+    "provided with function signatures",
+    "pydantic model json schema",
+)
+DROP_EXACT_LINES: frozenset[str] = frozenset(
+    {
+        "# tools",
+        "here are the available tools:",
+    }
+)
+
+
+def clean_tool_system_prompt(sys_text: str) -> str:
+    if not isinstance(sys_text, str):
+        return DEFAULT_SYSTEM_PROMPT
+    stripped = XML_TOOL_BLOCK_RE.sub(r"<\1></\1>", sys_text)
+    kept: list[str] = []
+    for line in stripped.splitlines():
+        normalized = line.strip().lower()
+        if normalized in DROP_EXACT_LINES:
+            continue
+        if any(marker in normalized for marker in DROP_LINE_MARKERS):
+            continue
+        kept.append("" if not normalized else line)
+    cleaned = MULTI_NEWLINE_RE.sub("\n\n", "\n".join(kept)).strip()
+    return cleaned if cleaned else DEFAULT_SYSTEM_PROMPT

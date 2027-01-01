@@ -32,6 +32,7 @@ def generate_turn(
     repetition_penalty: float = 1.0,
     presence_penalty: float = 0.0,
     max_parallel_calls: int = 8,
+    frequency_penalty: float = 0.0,
 ) -> dict[str, Any]:
     if cache.batch_size != 1:
         raise ValueError(f"generate_turn requires cache.batch_size == 1, got {cache.batch_size}")
@@ -50,6 +51,7 @@ def generate_turn(
     post_prefill = int(cache.cache_seqlens.item())
     rollback_pos = post_prefill - 1 if (not no_think and prefill_ids[-1] == tok_table.think_start_id) else post_prefill
     generated: list[int] = []
+    span_ids: list[int] = []
     state = init_state
     calls_in_turn = 0
     think_tokens = 0
@@ -87,16 +89,11 @@ def generate_turn(
 
     for _ in range(max_new_tokens):
         masked = apply_allowlist_and_penalties(
-            logits,
-            state,
-            tools_enabled=tools_enabled,
-            no_think=no_think,
-            think_budget_exhausted=(think_tokens >= max_think_tokens),
-            calls_in_turn=calls_in_turn,
-            generated_ids=generated,
-            repetition_penalty=repetition_penalty,
-            presence_penalty=presence_penalty,
-            max_parallel_calls=max_parallel_calls,
+            logits, state, tools_enabled=tools_enabled, no_think=no_think,
+            think_budget_exhausted=(think_tokens >= max_think_tokens), calls_in_turn=calls_in_turn,
+            generated_ids=span_ids, repetition_penalty=repetition_penalty,
+            presence_penalty=presence_penalty, max_parallel_calls=max_parallel_calls,
+            frequency_penalty=frequency_penalty,
         )
         tok = sample_next_token(masked, temperature=temperature, top_k=top_k, top_p=top_p)
         state, calls_in_turn, think_tokens, rollback_pos, done_reason, next_logits = step_fsm(
@@ -105,6 +102,10 @@ def generate_turn(
         if done_reason is not None:
             stop_reason = done_reason
             break
+        if tok in (tok_table.think_end_id, tok_table.tool_start_id, tok_table.tool_end_id):
+            span_ids.clear()
+        elif tok >= tok_table.content_min_id:
+            span_ids.append(tok)
         logits = next_logits
 
     rolled_back = False

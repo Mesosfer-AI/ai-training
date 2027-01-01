@@ -27,11 +27,12 @@ def test_scale_data_budget() -> None:
             return
         raise AssertionError(f"Expected {exc_cls.__name__}")
     def check_budgets_and_tools() -> None:
-        assert len(SCALE_PRESETS) == 8 and set(SCALE_VAL_BUDGETS) == set(SCALE_PRESETS)
+        exp_sft_gbs = {"tiny": 16384, "1b": 32768, "1b-moe": 32768, "3b": 65536, "3b-moe": 65536, "7b": 131072, "8b-moe": 131072, "14b": 196608}
+        assert len(SCALE_PRESETS) == 8 and set(SCALE_VAL_BUDGETS) == set(SCALE_PRESETS) == set(exp_sft_gbs)
         for scale, model_cfg in SCALE_PRESETS.items():
             b1 = get_scale_data_budget(scale)
             total_params, _ = compute_param_counts(model_cfg)
-            assert b1["global_batch_tokens"] > 0 and b1["pretrain_val_tokens"] > 0
+            assert b1["global_batch_tokens"] > 0 and b1["sft_global_batch_tokens"] == exp_sft_gbs[scale] and b1["pretrain_val_tokens"] > 0
             assert b1["pretrain_tokens"] == 19 * b1["pretrain_val_tokens"]
             assert b1["midtrain_tokens"] == 19 * b1["midtrain_val_tokens"]
             assert b1["sft_tokens"] == 19 * b1["sft_val_tokens"]
@@ -59,19 +60,22 @@ def test_scale_data_budget() -> None:
         def fake_run(tcfg: TrainConfig, _mcfg: Any, **_kw: Any) -> dict[str, object]:
             captured.append(tcfg)
             return {"step": 0, "tokens_seen": 0, "last_loss": 0.0, "output_dir": tcfg.output_dir}
-        base = ["train", "--scale", "tiny", "--mix-config", "m.json", "--tokenizer", "t.json", "--output-dir", "out"]
+        base, tiny_b = ["train", "--scale", "tiny", "--mix-config", "m.json", "--tokenizer", "t.json", "--output-dir", "out"], get_scale_data_budget("tiny")
         for stage in ("pretrain", "midtrain", "sft"):
             with patch("ai_training.cli.cmd_train.run_training_stage", side_effect=fake_run), contextlib.redirect_stdout(io.StringIO()):
                 rc = cli_main([*base, "--stage", stage, "--micro-batch-size", "2"])
             assert rc == 0 and captured[-1].max_steps is None and captured[-1].micro_batch_size == 2
-            assert captured[-1].max_tokens == get_scale_data_budget("tiny")[f"{stage}_tokens"]
+            assert captured[-1].max_tokens == tiny_b[f"{stage}_tokens"]
+            assert captured[-1].global_batch_tokens == tiny_b["sft_global_batch_tokens" if stage == "sft" else "global_batch_tokens"]
+        assert math.isclose(captured[-1].muon_lr, 8e-5) and math.isclose(captured[-1].adamw_lr, 6e-5) and math.isclose(captured[-1].warmup_ratio, 0.05)
         err_buf = io.StringIO()
         with patch("ai_training.cli.cmd_train.run_training_stage", side_effect=fake_run), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err_buf):
             assert cli_main([*base, "--stage", "pretrain", "--max-steps", "5"]) == 0 and captured[-1].max_tokens is None
-            assert cli_main([*base, "--stage", "pretrain", "--resume", "ckpt"]) == 0 and captured[-1].max_tokens == get_scale_data_budget("tiny")["pretrain_tokens"]
+            assert cli_main([*base, "--stage", "pretrain", "--resume", "ckpt"]) == 0 and captured[-1].max_tokens == tiny_b["pretrain_tokens"]
         assert "Notice: --resume" in err_buf.getvalue()
         expect_err(ValueError, lambda: cli_main([*base, "--stage", "pretrain", "--micro-batch-size", "0"]))
         expect_err(ValueError, lambda: cli_main([*base, "--stage", "pretrain", "--seq-len", "4096", "--micro-batch-size", "17"]))
+        expect_err(ValueError, lambda: cli_main([*base, "--stage", "sft", "--micro-batch-size", "3"]))
         with tempfile.TemporaryDirectory(prefix="fire_budget_", ignore_cleanup_errors=True) as td:
             ckpt, smoke = Path(td) / "ckpt", get_smoke_preset("smoke-dense")
             tcfg = TrainConfig("pretrain", "tiny", "m.json", "t.json", str(ckpt), 64, 128, max_tokens=1280, warmup_ratio=0.1, save_every_steps=1)

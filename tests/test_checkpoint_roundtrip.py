@@ -58,7 +58,8 @@ def test_checkpoint_roundtrip() -> None:
     ns_f16 = newton_schulz5(1e5 * fire.eye(4, dtype="f32"), steps=5, compute_dtype="f16")
     assert str(ns_f16.dtype) == "f32" and bool(ns_f16.isfinite().all().item()) and max_diff(ns_f16 @ ns_f16.transpose(0, 1), fire.eye(4, dtype="f32")) < 0.5
     assert abs(wsd_lr_schedule(0, 10, 4, 1e-3, "pretrain") - 2.5e-4) < 1e-9 and abs(wsd_lr_schedule(9, 10, 4, 1e-3, "pretrain") - 1e-3) < 1e-9
-    assert abs(wsd_lr_schedule(7, 10, 4, 1e-3, "sft") - 1e-3 * (1.0 - math.sqrt(0.5))) < 1e-9 and abs(wsd_lr_schedule(10, 10, 4, 1e-3, "midtrain")) < 1e-9
+    assert abs(wsd_lr_schedule(4, 10, 4, 1e-3, "sft") - 1e-3) < 1e-9 and abs(wsd_lr_schedule(7, 10, 4, 1e-3, "sft") - 1e-3 * (1.0 - math.sqrt(0.4))) < 1e-9
+    assert abs(wsd_lr_schedule(7, 10, 4, 1e-3, "midtrain") - 1e-3 * (1.0 - math.sqrt(0.5))) < 1e-9 and abs(wsd_lr_schedule(10, 10, 4, 1e-3, "midtrain")) < 1e-9
     adamw_opt, scaler, muon_state = make_adamw(p_moe), fire.amp.DynamicScaler(m_moe, init_scale=256.0, enabled=True), {}
     for _ in range(2):
         run_step(m_moe, p_moe, adamw_opt, muon_state, scaler)

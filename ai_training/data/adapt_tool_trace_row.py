@@ -1,15 +1,12 @@
 """Adapt smolagents and Hermes tool-calling trace rows into canonical SFT records."""
 
 from __future__ import annotations
-
 import ast, json, re
 from typing import Any
-
+from ai_training.data.clean_tool_system_prompt import clean_tool_system_prompt
 from ai_training.data.normalize_tool_schema import normalize_tool_schema
 
-THINK_RE = re.compile(r"<think>(.*?)</think>", re.DOTALL)
-TOOL_CALL_RE = re.compile(r"<tool_call>\s*(.*?)\s*</tool_call>", re.DOTALL)
-TOOL_RESP_RE = re.compile(r"<tool_response>\s*(.*?)\s*</tool_response>", re.DOTALL)
+THINK_RE, TOOL_CALL_RE, TOOL_RESP_RE = re.compile(r"<think>(.*?)</think>", re.DOTALL), re.compile(r"<tool_call>\s*(.*?)\s*</tool_call>", re.DOTALL), re.compile(r"<tool_response>\s*(.*?)\s*</tool_response>", re.DOTALL)
 
 
 def adapt_tool_trace_row(row: dict[str, object]) -> dict[str, object] | None:
@@ -117,4 +114,4 @@ def adapt_tool_trace_row(row: dict[str, object]) -> dict[str, object] | None:
     used = {c["name"] for t in st["turns"] for ex in t["tool_exchanges"] for c in ex["tool_calls"]}
     clean_tools = [t for t in tools if t["name"] != "final_answer" or "final_answer" in used]
     mode = "no_think" if en_think is False else ("think" if (en_think is True or any(t["final_think"] or any(ex["think"] for ex in t["tool_exchanges"]) for t in st["turns"])) else "no_think")
-    return {"mode": mode, "system": sys_text, "tools": clean_tools, "turns": st["turns"]} if clean_tools else None
+    return {"mode": mode, "system": clean_tool_system_prompt(sys_text), "tools": clean_tools, "turns": st["turns"]} if clean_tools else None

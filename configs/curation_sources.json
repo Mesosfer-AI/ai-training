@@ -263,8 +263,8 @@
           "pool": "smoltalk2_mid_nemotron_r1",
           "weight": 1.0,
           "messages_col": "messages",
-          "min_chars": 6000,
-          "est_pass_rate": 0.25
+          "min_chars": 1200,
+          "est_pass_rate": 0.20
         }
       ]
     },
@@ -380,21 +380,21 @@
       "default": [
         {
           "pool": "smoltalk2_smolagents_tool_think",
-          "weight": 0.46,
+          "weight": 0.35,
           "format": "tool_trace",
           "min_reply_chars": 1,
           "est_pass_rate": 0.30
         },
         {
           "pool": "smoltalk2_hermes_tool_no_think",
-          "weight": 0.46,
+          "weight": 0.35,
           "format": "tool_trace",
           "min_reply_chars": 1,
           "est_pass_rate": 0.50
         },
         {
           "builtin": "builtin://tool_sft_positive",
-          "weight": 0.08,
+          "weight": 0.30,
           "format": "canonical",
           "min_reply_chars": 16,
           "est_pass_rate": 0.95

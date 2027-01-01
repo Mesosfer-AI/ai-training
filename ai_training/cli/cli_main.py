@@ -65,6 +65,12 @@ def cli_main(argv: list[str] | None = None) -> int:
     infer_p.add_argument("--no-think", action="store_true")
     infer_p.add_argument("--tools", action="store_true")
     infer_p.add_argument("--max-new-tokens", type=int, default=128)
+    infer_p.add_argument("--temperature", type=float, default=0.0)
+    infer_p.add_argument("--top-k", type=int, default=0)
+    infer_p.add_argument("--top-p", type=float, default=1.0)
+    infer_p.add_argument("--repetition-penalty", type=float, default=1.1)
+    infer_p.add_argument("--frequency-penalty", type=float, default=0.25)
+    infer_p.add_argument("--max-think-tokens", type=int, default=None)
 
     args = parser.parse_args(argv)
     if args.command == "train":

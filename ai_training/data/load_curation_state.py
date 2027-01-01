@@ -27,7 +27,8 @@ def load_curation_state(state_dir: Path, stage: str, *, expected_n_bytes: int, e
     def matches_fp(meta: dict[str, object], expected_stage: str) -> bool:
         if not exact_match(meta.get("stage"), expected_stage):
             return False
-        if any(key not in fingerprint or not exact_match(meta.get(key), fingerprint[key]) for key in ("scale", "lang", "catalog_sha256")):
+        keys = ("scale", "lang", "catalog_sha256") if expected_stage == stage else ("scale", "lang")
+        if any(key not in fingerprint or not exact_match(meta.get(key), fingerprint[key]) for key in keys):
             return False
         actual_br, expected_br = meta.get("budget_ratio"), fingerprint.get("budget_ratio")
         return is_finite_num(actual_br) and is_finite_num(expected_br) and math.isclose(float(actual_br), float(expected_br))

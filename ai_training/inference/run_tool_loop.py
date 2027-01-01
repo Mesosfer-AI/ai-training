@@ -18,18 +18,12 @@ from ai_training.types.special_tokens import SpecialTokenTable
 
 
 def run_tool_loop(
-    model: FireLLM,
-    tokenizer: Tokenizer,
-    prompt: str,
-    act_dtype: str,
-    device: str,
-    max_seq_len: int = 512,
-    max_new_tokens: int = 128,
-    no_think: bool = False,
-    tools_enabled: bool = False,
-    temperature: float = 0.0,
-    max_tool_rounds: int = 8,
-    max_parallel_calls: int = 8,
+    model: FireLLM, tokenizer: Tokenizer, prompt: str, act_dtype: str, device: str,
+    max_seq_len: int = 512, max_new_tokens: int = 128, no_think: bool = False,
+    tools_enabled: bool = False, temperature: float = 0.0, max_tool_rounds: int = 8,
+    max_parallel_calls: int = 8, top_k: int = 0, top_p: float = 1.0,
+    repetition_penalty: float = 1.0, presence_penalty: float = 0.0,
+    frequency_penalty: float = 0.0, max_think_tokens: int = 1024,
 ) -> dict[str, Any]:
     if max_tool_rounds < 0 or max_parallel_calls < 1:
         raise ValueError("max_tool_rounds must be >= 0 and max_parallel_calls >= 1")
@@ -84,8 +78,11 @@ def run_tool_loop(
 
     for _ in range(max_tool_rounds + 1):
         turn = generate_turn(
-            model, tokenizer, cache, prefill_ids, act_dtype=act_dtype, device=device, tools_enabled=tools_enabled,
-            no_think=no_think, max_new_tokens=max_new_tokens, temperature=temperature, max_parallel_calls=max_parallel_calls,
+            model, tokenizer, cache, prefill_ids, act_dtype=act_dtype, device=device,
+            tools_enabled=tools_enabled, no_think=no_think, max_new_tokens=max_new_tokens,
+            max_think_tokens=max_think_tokens, temperature=temperature, top_k=top_k, top_p=top_p,
+            repetition_penalty=repetition_penalty, presence_penalty=presence_penalty,
+            max_parallel_calls=max_parallel_calls, frequency_penalty=frequency_penalty,
         )
         if turn["state"] == "AFTER_TOOL_END" and turn["stop_reason"] == "tool_turn":
             if tool_rounds >= max_tool_rounds:

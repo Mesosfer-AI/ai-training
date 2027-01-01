@@ -44,8 +44,8 @@ Every `--scale` preset instantiates `FireLLM` (`ai_training/model/llm_model.py`)
 
 1. **Stage 1 (`pretrain`)**: Default `seq_len=4096` (`T % 32 == 0`), BOS-aligned best-fit sequence packing, stochastic 50/50 PSM/SPM `fim_prob=0.4`, WSD linear warmup (`warmup_ratio=0.02`) followed by constant LR (`muon_lr=1e-3`, `adamw_lr=3e-4`).
 2. **Stage 2 (`midtrain`)**: Initialized from a Stage 1 export via `--init-from`, default `seq_len=8192` (auto-enables `--grad-checkpointing` whenever `seq_len >= 8192`), `fim_prob=0.15`, linear re-warmup (`warmup_ratio=0.02`) followed by `1 - sqrt` WSD decay to `0.0` (`muon_lr=1e-3`, `adamw_lr=3e-4`).
-3. **Stage 3 (`sft`)**: Initialized from a Stage 2 export via `--init-from`, default `seq_len=8192`, `muon_lr=3e-5`, `adamw_lr=2e-5`, `warmup_ratio=0.05`, `fim_prob=0.0`, single-conversation turn-boundary sequences right-padded to multiples of `32`, and strict token-level loss masking (`mask=0` on system, user, and tool-output tokens; `mask=1` on think, tool-call, assistant reply, and `<|assistant_end|>` tokens).
-4. **Stage 4 (`infer`)**: Single-stream `B=1` linear KV-cache decoding (`f32` on CPU, `bf16`/`f16` on CUDA), 5-state FSM allowlist masking, and a deterministic offline zero-RCE tool loop supporting `calculator` and `lookup_fixture`.
+3. **Stage 3 (`sft`)**: Initialized from a Stage 2 export via `--init-from` (which runs in-place SFT special-token warm-init via `init_sft_special_tokens`, skipped on `--resume`), default `seq_len=8192`, per-scale `sft_global_batch_tokens`, `muon_lr=8e-5`, `adamw_lr=6e-5`, `warmup_ratio=0.05` followed by a `20%` post-warmup plateau and `1 - sqrt` WSD decay to `0.0`, `fim_prob=0.0`, single-conversation turn-boundary sequences right-padded to multiples of `32`, and strict token-level loss masking (`mask=0` on system, user, and tool-output tokens; `mask=1` on think, tool-call, assistant reply, and `<|assistant_end|>` tokens).
+4. **Stage 4 (`infer`)**: Single-stream `B=1` linear KV-cache decoding (`f32` on CPU, `bf16`/`f16` on CUDA), 5-state FSM allowlist masking, span-scoped anti-looping penalties (`repetition_penalty=1.1`, `frequency_penalty=0.25` by default in `cli infer`, reset across `<|think_end|>`, `<|tool_start|>`, `<|tool_end|>` and disabled inside tool JSON states), auto-capped `--max-think-tokens`, and a deterministic offline zero-RCE tool loop supporting `calculator` and `lookup_fixture`.
 5. **Stage Evaluation (`cli eval` and Checkpoint-First `--val-mix-config`)**: Standalone `python -m ai_training.cli eval` and checkpoint-aligned `--val-mix-config` training validation compute `loss`, `weighted_loss`, `ppl`, ByteLevel BPE `bpb`, early/late long-context gain and PSM FIM completion metrics (`pretrain`/`midtrain`), and `token_acc` plus 4-span token metrics (`think`, `tool_call`, `reply`, `boundary` on `sft`). Checkpoint-aligned `--val-mix-config` validation appends JSON records to `eval_history.jsonl`, whereas standalone `python -m ai_training.cli eval` prints JSON to `stdout` and optionally writes it to `--output-json`.
 
 ## Scaling System (`--scale`)
@@ -69,16 +69,16 @@ All 8 production presets share `vocab_size=65,536`, `head_dim=128`, `swa_ratio=3
 
 ### Table 2: 95:5 Stage Token Budgets and Global Batch Sizes
 
-| `--scale` | `global_batch_tokens` | Pretrain (95% Train / 5% Val) | Mid-Train (95% Train / 5% Val) | SFT (95% Train / 5% Val) |
-| :--- | :--- | :--- | :--- | :--- |
-| `tiny` | `65,536` | `437M` / `23M` | `57M` / `3M` | `19M` / `1M` |
-| `1b` | `524,288` | `24.7B` / `1.3B` | `2.85B` / `150M` | `57M` / `3M` |
-| `3b` | `1,048,576` | `72.2B` / `3.8B` | `8.55B` / `450M` | `114M` / `6M` |
-| `7b` | `2,097,152` | `171B` / `9B` | `19B` / `1B` | `190M` / `10M` |
-| `14b` | `4,194,304` | `342B` / `18B` | `38B` / `2B` | `285M` / `15M` |
-| `1b-moe` | `524,288` | `28.5B` / `1.5B` | `3.42B` / `180M` | `57M` / `3M` |
-| `3b-moe` | `1,048,576` | `76B` / `4B` | `8.55B` / `450M` | `114M` / `6M` |
-| `8b-moe` | `2,097,152` | `190B` / `10B` | `20.9B` / `1.1B` | `190M` / `10M` |
+| `--scale` | `global_batch_tokens` | `sft_global_batch_tokens` | Pretrain (95% Train / 5% Val) | Mid-Train (95% Train / 5% Val) | SFT (95% Train / 5% Val) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `tiny` | `65,536` | `16,384` | `437M` / `23M` | `57M` / `3M` | `19M` / `1M` |
+| `1b` | `524,288` | `32,768` | `24.7B` / `1.3B` | `2.85B` / `150M` | `57M` / `3M` |
+| `3b` | `1,048,576` | `65,536` | `72.2B` / `3.8B` | `8.55B` / `450M` | `114M` / `6M` |
+| `7b` | `2,097,152` | `131,072` | `171B` / `9B` | `19B` / `1B` | `190M` / `10M` |
+| `14b` | `4,194,304` | `196,608` | `342B` / `18B` | `38B` / `2B` | `285M` / `15M` |
+| `1b-moe` | `524,288` | `32,768` | `28.5B` / `1.5B` | `3.42B` / `180M` | `57M` / `3M` |
+| `3b-moe` | `1,048,576` | `65,536` | `76B` / `4B` | `8.55B` / `450M` | `114M` / `6M` |
+| `8b-moe` | `2,097,152` | `131,072` | `190B` / `10B` | `20.9B` / `1.1B` | `190M` / `10M` |
 
 ### Single-GPU VRAM Guidance and 0-Byte Meta Verification
 
@@ -186,7 +186,7 @@ python -m ai_training.cli train \
   --save-every-steps 100
 ```
 
-Stage 3 applies strict token-level loss masking (`mask=0` on system, user, and tool-output spans; `mask=1` on think, tool-call, assistant reply, and `<|assistant_end|>` spans) and counts strictly non-pad (`tok != 0`) tokens against the scale SFT token budget (`get_scale_data_budget(scale)["sft_tokens"]`).
+Stage 3 defaults to `muon_lr=8e-5`, `adamw_lr=6e-5`, `5%` linear warmup followed by a `20%` post-warmup plateau and `1 - sqrt` WSD decay to `0.0`, and automatically warm-initializes the 14 SFT special-token rows in-place when starting from `--init-from` (not re-applied on `--resume`). It uses the smaller `sft_global_batch_tokens` from Table 2 (keep `--micro-batch-size * --seq-len <= sft_global_batch_tokens`; at default `seq_len=8192`, `--micro-batch-size` can be at most `2` on `tiny` and `4` on `1b`/`1b-moe`), applies strict token-level loss masking (`mask=0` on system, user, and tool-output spans; `mask=1` on think, tool-call, assistant reply, and `<|assistant_end|>` spans), and counts strictly non-pad (`tok != 0`) tokens against `get_scale_data_budget(scale)["sft_tokens"]`.
 
 ### Step 4: Stage Evaluation (`eval`) and Lightweight Test Inference (`infer`)
 
@@ -202,14 +202,21 @@ python -m ai_training.cli eval \
   --output-json runs/s3_eval.json
 ```
 
-Run Stage 4 KV-cache inference in reasoning mode (`mode: think`):
+Stage 4 `cli infer` enables anti-looping defaults (`--repetition-penalty 1.1`, `--frequency-penalty 0.25`) with span-scoped penalty resets across `<|think_end|>`, `<|tool_start|>`, and `<|tool_end|>` (penalties are skipped inside tool JSON spans), and auto-caps `--max-think-tokens` when omitted (`0` if `--max-new-tokens 0`, else `min(1024, max(max_new_tokens // (3 if --tools else 2), 1))`). Optional sampling and budget flags: `--temperature`, `--top-k`, `--top-p`, `--repetition-penalty`, `--frequency-penalty`, and `--max-think-tokens`.
+
+Run Stage 4 KV-cache inference in reasoning mode (`mode: think`) with optional sampling overrides:
 
 ```bash
 python -m ai_training.cli infer \
   --checkpoint runs/s3_sft \
   --tokenizer artifacts/tokenizer.json \
   --prompt "Explain why unweighted QK-RMSNorm bounds attention logits." \
-  --max-new-tokens 128
+  --max-new-tokens 128 \
+  --temperature 0.7 \
+  --top-p 0.9 \
+  --repetition-penalty 1.1 \
+  --frequency-penalty 0.25 \
+  --max-think-tokens 64
 ```
 
 Run Stage 4 KV-cache inference with the offline zero-RCE tool loop (`mode: no_think` + `calculator` and `lookup_fixture`):
@@ -235,7 +242,7 @@ python scripts/check_hygiene.py
 # Gate 2: Zero-VRAM device="meta" parameter counts and shape checks across all 8 presets
 python tests/test_meta_scaling.py
 
-# Gate 3: All 12 CPU micro-smoke suites (dim=64, layers=2, V=512 + budgets + curation)
+# Gate 3: All 13 CPU micro-smoke suites (dim=64, layers=2, V=512 + budgets + curation + anti-looping)
 python tests/test_dense_smoke.py
 python tests/test_moe_smoke.py
 python tests/test_sft_validator.py
@@ -248,6 +255,7 @@ python tests/test_stage_eval.py
 python tests/test_checkpoint_eval.py
 python tests/test_scale_data_budget.py
 python tests/test_dataset_curation.py
+python tests/test_anti_looping_fixes.py
 ```
 
 - **Gate 4 (Feature-Map Sync)**: Keep [FEATURE-MAP.md](FEATURE-MAP.md) synchronized whenever CLI entrypoints, pipeline stages, or `--scale` flags change.
@@ -286,7 +294,7 @@ ai-training/
     colab_verify.py        Gate 5 Google Colab CUDA verification suite
     prepare_dataset.py     95:5 dataset curation, Bloom dedup, and optional tokenizer CLI
     train_tokenizer.py     Standalone ByteLevel BPE tokenizer training CLI
-  tests/                   Gate 2 meta-scaling test + 12 Gate 3 CPU micro-smoke test modules
+  tests/                   Gate 2 meta-scaling test + 13 Gate 3 CPU micro-smoke test modules
   .github/
     PULL_REQUEST_TEMPLATE.md
   AGENTS.md                Repository engineering constitution
@@ -304,7 +312,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), and [.github/PUL
 
 - **Fire-First Engine**: All tensor, autograd, optimizer, serialization, and inference paths must run on `fire-ai`. Competing deep learning frameworks and unauthorized dependencies are prohibited.
 - **Strict Modularity and Hygiene**: `__init__.py` and `__main__.py` define `0` top-level functions/classes; every other `.py` file defines at most `1` top-level `def` or `1` approved class (`fire.nn.Module`, `fire.autograd.Function`, or a frozen `@dataclass` in `types/` or `configs/` with `0` custom methods), stays `<= 120` lines, keeps nesting depth `<= 3`, contains at most `1` single-line comment or docstring, uses pure ASCII, and has zero decorative banners. Verified mechanically via `python scripts/check_hygiene.py`.
-- **Mandatory Local Deterministic Gates**: Run and pass Gates 1-4 (`scripts/check_hygiene.py`, `tests/test_meta_scaling.py`, all 12 CPU micro-smoke tests, and `FEATURE-MAP.md` sync) before opening a PR or pushing commits for Colab GPU runs.
+- **Mandatory Local Deterministic Gates**: Run and pass Gates 1-4 (`scripts/check_hygiene.py`, `tests/test_meta_scaling.py`, all 13 CPU micro-smoke tests, and `FEATURE-MAP.md` sync) before opening a PR or pushing commits for Colab GPU runs.
 - **Pre-Change Design Alignment**: Align design changes before modifying public CLI flags (`--scale`, stage configs), special tokens (`0..63`), checkpoint schemas (`schema_version == 1`), or model/pipeline contracts.
 - **Public-Repository Hygiene**: Never commit secrets, API tokens, `.env` files, raw dataset shards (`.parquet`, `.jsonl`), or model/checkpoint binaries (`.safetensors`, `.bin`, `.pt`, `.gguf`). Verify `git status` and `.gitignore` before every push.
 
