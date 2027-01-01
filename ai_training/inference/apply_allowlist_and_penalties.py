@@ -22,6 +22,7 @@ def apply_allowlist_and_penalties(
     presence_penalty: float = 0.0,
     max_parallel_calls: int = 8,
     frequency_penalty: float = 0.0,
+    tool_budget_exhausted: bool = False,
 ) -> fire.Tensor:
     if logits_f32.ndim != 1:
         raise ValueError(f"logits_f32 must be 1D [V], got shape {tuple(logits_f32.shape)}")
@@ -38,7 +39,7 @@ def apply_allowlist_and_penalties(
     if isinstance(calls_in_turn, bool) or calls_in_turn < 0 or isinstance(max_parallel_calls, bool) or max_parallel_calls < 1:
         raise ValueError("calls_in_turn must be >= 0 and max_parallel_calls >= 1")
 
-    can_tool = bool(tools_enabled) and calls_in_turn < max_parallel_calls
+    can_tool = bool(tools_enabled) and calls_in_turn < max_parallel_calls and (not tool_budget_exhausted)
     if fsm_state == "IN_THINK":
         allow_content = (not think_budget_exhausted) and (not no_think)
         allowed_special: tuple[int, ...] = (tok_table.think_end_id,)
@@ -46,7 +47,7 @@ def apply_allowlist_and_penalties(
         allow_content = True
         allowed_special = (tok_table.tool_start_id,) if can_tool else ()
     elif fsm_state == "IN_TOOL":
-        allow_content = True
+        allow_content = not tool_budget_exhausted
         allowed_special = (tok_table.tool_end_id,)
     elif fsm_state == "AFTER_TOOL_END":
         allow_content = False

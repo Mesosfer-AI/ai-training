@@ -52,7 +52,7 @@ python tests/test_meta_scaling.py
 
 Verifies exact 0-byte parameter counts and tensor shapes across all 8 Dense and MoE `--scale` presets (`tiny`, `1b`, `3b`, `7b`, `14b`, `1b-moe`, `3b-moe`, `8b-moe`) and exits `0` with `META_SCALING_OK`.
 
-### Gate 3: CPU Micro-Smoke Suite (All 12 Test Files)
+### Gate 3: CPU Micro-Smoke Suite (All 14 Test Files)
 
 Run every CPU micro-smoke test file in `tests/` and verify exit code `0` on each:
 
@@ -69,6 +69,8 @@ python tests/test_stage_eval.py
 python tests/test_checkpoint_eval.py
 python tests/test_scale_data_budget.py
 python tests/test_dataset_curation.py
+python tests/test_anti_looping_fixes.py
+python tests/test_tool_loop_recovery.py
 ```
 
 ### Gate 4: Feature-Map Sync

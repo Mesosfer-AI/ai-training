@@ -21,6 +21,8 @@ DROP_LINE_MARKERS: tuple[str, ...] = (
     "function calling ai model",
     "provided with function signatures",
     "pydantic model json schema",
+    "you may call one or more functions",
+    "don't make assumptions about what values to plug into functions",
 )
 DROP_EXACT_LINES: frozenset[str] = frozenset(
     {

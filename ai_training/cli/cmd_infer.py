@@ -15,13 +15,16 @@ def cmd_infer(args: argparse.Namespace) -> int:
     max_new_raw = args.max_new_tokens
     if isinstance(max_new_raw, bool) or not isinstance(max_new_raw, int) or max_new_raw < 0:
         raise ValueError(f"--max-new-tokens must be >= 0, got {max_new_raw!r}")
-    temperature = getattr(args, "temperature", 0.0)
+    raw_temp = getattr(args, "temperature", None)
+    temperature = (0.7 if args.no_think else 0.6) if raw_temp is None else raw_temp
     if isinstance(temperature, bool) or not isinstance(temperature, (int, float)) or not math.isfinite(temperature) or temperature < 0.0:
         raise ValueError(f"--temperature must be finite and >= 0, got {temperature!r}")
-    top_k = getattr(args, "top_k", 0)
+    raw_top_k = getattr(args, "top_k", 20)
+    top_k = 20 if raw_top_k is None else raw_top_k
     if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 0:
         raise ValueError(f"--top-k must be an int >= 0, got {top_k!r}")
-    top_p = getattr(args, "top_p", 1.0)
+    raw_top_p = getattr(args, "top_p", None)
+    top_p = (0.9 if args.no_think else 0.95) if raw_top_p is None else raw_top_p
     if isinstance(top_p, bool) or not isinstance(top_p, (int, float)) or not math.isfinite(top_p) or not (0.0 < top_p <= 1.0):
         raise ValueError(f"--top-p must be finite in (0, 1], got {top_p!r}")
     rep_pen = getattr(args, "repetition_penalty", 1.1)

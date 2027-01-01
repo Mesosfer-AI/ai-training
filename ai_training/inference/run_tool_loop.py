@@ -23,15 +23,23 @@ def run_tool_loop(
     tools_enabled: bool = False, temperature: float = 0.0, max_tool_rounds: int = 8,
     max_parallel_calls: int = 8, top_k: int = 0, top_p: float = 1.0,
     repetition_penalty: float = 1.0, presence_penalty: float = 0.0,
-    frequency_penalty: float = 0.0, max_think_tokens: int = 1024,
+    frequency_penalty: float = 0.0, max_think_tokens: int = 1024, max_tool_tokens: int | None = None,
 ) -> dict[str, Any]:
     if max_tool_rounds < 0 or max_parallel_calls < 1:
         raise ValueError("max_tool_rounds must be >= 0 and max_parallel_calls >= 1")
+    if max_tool_tokens is not None and (isinstance(max_tool_tokens, bool) or not isinstance(max_tool_tokens, int) or max_tool_tokens < 0):
+        raise ValueError(f"max_tool_tokens must be None or an int >= 0, got {max_tool_tokens!r}")
 
     tok_table = SpecialTokenTable()
     cache = allocate_kv_cache(model.cfg, max_seq_len=max_seq_len, device=device, dtype=act_dtype, batch_size=1)
     tools = DEFAULT_TOOLS if tools_enabled else None
     prefill_ids = format_chat_prompt(prompt, tokenizer, no_think=no_think, tools=tools, tokens=tok_table)
+    if max_tool_tokens is None:
+        think_res = 0 if no_think else min(max_think_tokens, max_new_tokens // 2)
+        frame_res = 3 if no_think else 4
+        eff_max_tool = 0 if max_new_tokens == 0 else min(128, max(max_new_tokens - think_res - frame_res, 1))
+    else:
+        eff_max_tool = int(max_tool_tokens)
 
     def extract_think_and_tail(turn_tokens: list[int]) -> tuple[str, list[int]]:
         if no_think:
@@ -50,7 +58,7 @@ def run_tool_loop(
             if isinstance(args, dict):
                 parts.append(f"{name}:{json.dumps(args, sort_keys=True, allow_nan=False)}")
             else:
-                parts.append(f"{name}:ERROR:{call.get('error', '')}")
+                parts.append("ERROR:malformed_json")
         return tuple(parts)
 
     def run_batch(calls: list[dict[str, object]], log: list[dict[str, Any]]) -> list[int]:
@@ -63,17 +71,13 @@ def run_tool_loop(
             log.append(rec)
             payload = json.dumps(env, sort_keys=True, allow_nan=False)
             next_ids.extend([tok_table.output_start_id, *encode_plain_text(tokenizer, payload), tok_table.output_end_id])
-        opener = [tok_table.assistant_start_id, tok_table.think_start_id]
-        if no_think:
-            opener.append(tok_table.think_end_id)
+        opener = [tok_table.assistant_start_id, tok_table.think_start_id] + ([tok_table.think_end_id] if no_think else [])
         next_ids.extend(opener)
         return next_ids
 
-    tool_rounds = 0
+    tool_rounds, reply, stop_reason = 0, "", "max_tool_rounds"
     tool_calls: list[dict[str, Any]] = []
     think_parts: list[str] = []
-    reply = ""
-    stop_reason = "max_tool_rounds"
     prev_sig: tuple[str, ...] | None = None
 
     for _ in range(max_tool_rounds + 1):
@@ -82,7 +86,7 @@ def run_tool_loop(
             tools_enabled=tools_enabled, no_think=no_think, max_new_tokens=max_new_tokens,
             max_think_tokens=max_think_tokens, temperature=temperature, top_k=top_k, top_p=top_p,
             repetition_penalty=repetition_penalty, presence_penalty=presence_penalty,
-            max_parallel_calls=max_parallel_calls, frequency_penalty=frequency_penalty,
+            max_parallel_calls=max_parallel_calls, frequency_penalty=frequency_penalty, max_tool_tokens=eff_max_tool,
         )
         if turn["state"] == "AFTER_TOOL_END" and turn["stop_reason"] == "tool_turn":
             if tool_rounds >= max_tool_rounds:
@@ -90,7 +94,8 @@ def run_tool_loop(
                 break
             parsed = parse_tool_calls(turn["tokens"], tokenizer, tokens=tok_table)
             sig = build_signature(parsed)
-            if prev_sig is not None and sig == prev_sig:
+            is_dup = prev_sig is not None and (sig == prev_sig or ("ERROR:malformed_json" in prev_sig and "ERROR:malformed_json" in sig))
+            if is_dup:
                 stop_reason = "duplicate_tool_call"
                 break
             prev_sig = sig

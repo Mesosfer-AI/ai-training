@@ -36,7 +36,7 @@ Run and confirm every applicable gate locally before opening or updating this PR
 
 - [ ] Gate 1: `python scripts/check_hygiene.py` passes with exit code 0
 - [ ] Gate 2: `python tests/test_meta_scaling.py` passes (`META_SCALING_OK`)
-- [ ] Gate 3: All 12 CPU micro-smoke test files in `tests/` pass with exit code 0
+- [ ] Gate 3: All 14 CPU micro-smoke test files in `tests/` pass with exit code 0
 - [ ] Gate 4: `FEATURE-MAP.md` updated (if CLI, stage, preset, or sandbox surface changed)
 - [ ] Gate 5 (if touching CUDA, mixed precision, MoE, or KV-cache paths): `python scripts/colab_verify.py` passes on Colab GPU (`status == "PASS"`, `torch_absent == true`, `cpu_fallback_ops == 0`)
 - [ ] Public-repo hygiene: `git status` verified clean of secrets, `.env` files, `.parquet`/`.jsonl` dataset dumps, and `.safetensors` checkpoints
