@@ -7,7 +7,7 @@ name = "ai-training"
 version = "0.1.0"
 requires-python = ">=3.10"
 dependencies = [
-    "fire-ai>=0.2.0b6",
+    "fire-ai>=0.2.0b7",
     "tokenizers>=0.19.1,<1.0",
     "pyarrow",
     "huggingface_hub",

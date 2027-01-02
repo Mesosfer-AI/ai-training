@@ -24,16 +24,16 @@ def sample_next_token(
         raise ValueError(f"top_p must be in (0, 1], got {top_p!r}")
 
     logits = logits_f32.to(dtype="f32")
-    if float(fire.isnan(logits).to(dtype="f32").sum().item()) > 0.0:
+    if bool(fire.isnan(logits).any().item()):
         raise ValueError("logits contain NaN")
-    if float(((logits > 0.0) & fire.isinf(logits)).to(dtype="f32").sum().item()) > 0.0:
+    if bool(((logits > 0.0) & fire.isinf(logits)).any().item()):
         raise ValueError("logits contain +inf")
-    if float(fire.isfinite(logits).to(dtype="f32").sum().item()) == 0.0:
+    if not bool(fire.isfinite(logits).any().item()):
         raise ValueError("all logits are non-finite")
     if temperature <= 0.0:
         return int(logits.argmax(dim=-1).item())
 
-    scaled = (logits - logits.topk(1, dim=-1)[0]) / float(temperature)
+    scaled = (logits - logits.max()) / float(temperature)
     vocab_size = int(scaled.shape[0])
     use_topk = 0 < top_k < vocab_size
     if not use_topk and top_p == 1.0:

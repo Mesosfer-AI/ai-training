@@ -20,9 +20,9 @@ Models trained with this framework target three capabilities under a single chat
 
 ## Built Exclusively on Fire (`fire-ai`, `import fire`)
 
-[Fire](https://github.com/Mesosfer-AI/fire) (`fire-ai>=0.2.0b6` on PyPI, imported as `import fire`) is the sole deep learning framework in this repository.
+[Fire](https://github.com/Mesosfer-AI/fire) (`fire-ai>=0.2.0b7` on PyPI, imported as `import fire`) is the sole deep learning framework in this repository.
 
-Under the Fire-First Rule ([AGENTS.md](AGENTS.md), Rule 1), competing deep learning engines (`torch`, `jax`, `tensorflow`, `candle`, `mlx`, `onnxruntime`, `llama-cpp-python`) are strictly prohibited across source files, tests, scripts, and dependencies. `pyproject.toml` declares only four dependencies: `fire-ai>=0.2.0b6`, `tokenizers>=0.19.1,<1.0`, `pyarrow`, and `huggingface_hub`. Compliance is enforced statically by `scripts/check_hygiene.py` and verified at runtime on CUDA by `scripts/colab_verify.py` (`torch_absent == True` and `cpu_fallback_ops == 0`).
+Under the Fire-First Rule ([AGENTS.md](AGENTS.md), Rule 1), competing deep learning engines (`torch`, `jax`, `tensorflow`, `candle`, `mlx`, `onnxruntime`, `llama-cpp-python`) are strictly prohibited across source files, tests, scripts, and dependencies. `pyproject.toml` declares only four dependencies: `fire-ai>=0.2.0b7`, `tokenizers>=0.19.1,<1.0`, `pyarrow`, and `huggingface_hub`. Compliance is enforced statically by `scripts/check_hygiene.py` and verified at runtime on CUDA by `scripts/colab_verify.py` (`torch_absent == True` and `cpu_fallback_ops == 0`).
 
 Concrete `fire-ai` execution primitives wired into `FireLLM` and the trainer:
 
@@ -108,7 +108,7 @@ cd ai-training
 pip install -e .
 ```
 
-You can also install with `uv pip install -e .`. `fire-ai>=0.2.0b6` resolves directly from PyPI without needing `--pre`, and `tokenizers>=0.19.1,<1.0` stays on the pre-1.0 (`0.x`) API line (avoiding breaking `1.0.x` API removals).
+You can also install with `uv pip install -e .`. `fire-ai>=0.2.0b7` resolves directly from PyPI without needing `--pre`, and `tokenizers>=0.19.1,<1.0` stays on the pre-1.0 (`0.x`) API line (avoiding breaking `1.0.x` API removals).
 
 ### Step 0: Curate 95:5 Benchmark-Clean Dataset and Train Tokenizer
 

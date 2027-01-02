@@ -15,7 +15,7 @@ Gated architectural and contract changes require architecture review and explici
 
 ## Rule 1: Fire-First Engine (`import fire`)
 
-All tensor operations, autograd, layers, fused kernels, optimizers (`Muon`, `AdamW`), mixed precision, FP8, distributed execution (`DDP`, `FSDP`), pickle-free checkpoints (`fire.safetensors`), and KV-cache inference paths must run directly on `fire-ai>=0.2.0b6` (`import fire`).
+All tensor operations, autograd, layers, fused kernels, optimizers (`Muon`, `AdamW`), mixed precision, FP8, distributed execution (`DDP`, `FSDP`), pickle-free checkpoints (`fire.safetensors`), and KV-cache inference paths must run directly on `fire-ai>=0.2.0b7` (`import fire`).
 
 - **Prohibited competing engines:** `torch`, `jax`, `tensorflow`, `candle`, `mlx`, `onnxruntime`, `llama_cpp`, and `llama-cpp-python` are strictly forbidden in source, tests, scripts, and dependencies. Static and dynamic imports of banned engines fail Gate 1 (`scripts/check_hygiene.py`).
 - **External dependencies:** Only import external utilities when neither `fire-ai` nor the Python standard library provides the capability (currently `tokenizers>=0.19.1,<1.0`, `pyarrow`, and `huggingface_hub` in [pyproject.toml](pyproject.toml)). Do not add new third-party dependencies to [pyproject.toml](pyproject.toml) without explicit maintainer approval.
